@@ -356,6 +356,22 @@ textarea.code{min-height:120px}
 @media (max-width:760px){.vhint{display:none}.vsrc{display:none}.vside{width:110px}.vt-sheet{width:72px}.vt-n{width:16px}}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* v2.2: find, text select, print, autosave */
+.vlayer.find{mix-blend-mode:multiply;pointer-events:none}
+.vtext{position:absolute;left:0;top:0;transform-origin:0 0;z-index:4;color:transparent;line-height:1;cursor:text;-webkit-user-select:text;user-select:text}
+.vtext span{position:absolute;white-space:pre;transform-origin:0 0;color:transparent;-webkit-user-select:text;user-select:text}
+.vtext ::selection{background:rgba(58,110,255,.38);color:transparent}
+.vpage.t-seltext{cursor:text}
+.vfind{position:absolute;top:10px;right:12px;z-index:7;display:flex;align-items:center;gap:4px;background:#161c33;border:1px solid #2c3550;border-radius:10px;padding:6px 8px;box-shadow:0 8px 28px rgba(0,0,0,.45);color:#e5e9f3;font-size:13px}
+.vfind input{width:220px;background:#0d1122;border:1px solid #2c3550;color:#fff;border-radius:7px;padding:6px 9px;font:inherit;-webkit-user-select:text;user-select:text}
+.vfind .vf-cnt{min-width:78px;text-align:center;color:#9aa6c6;font-size:12px;white-space:nowrap}
+.vfind button{background:transparent;border:1px solid transparent;color:#cfd6ea;border-radius:7px;min-width:28px;height:28px;cursor:pointer;font:600 12px var(--f-body);display:grid;place-items:center;padding:0 4px}
+.vfind button:hover:not(:disabled){background:#252d4a}
+.vfind button[aria-pressed="true"]{background:#2c3a78;border-color:#5b78ff;color:#fff}
+.vfind button:disabled{opacity:.4;cursor:default}
+.vfind svg{width:15px;height:15px}
+.btn[aria-pressed="true"]#btn-auto{background:var(--accent-soft);border-color:var(--accent)}
 </style>
 
 <header class="top"><div class="wrap">
@@ -374,6 +390,8 @@ textarea.code{min-height:120px}
     <button class="btn" id="btn-new" title="Bắt đầu phiên làm việc mới (bàn làm việc trống)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></svg>Phiên mới</button>
     <button class="btn" id="btn-open" title="Mở phiên làm việc đã lưu (.plt) · Ctrl+O"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 7v11a1 1 0 0 0 1 1h14l3-8H7l-3 8"/></svg>Mở phiên</button>
     <button class="btn" id="btn-save" title="Lưu phiên làm việc thành tệp .plt để mở lại sau · Ctrl+S"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg>Lưu phiên</button>
+    <button class="btn" id="btn-print" title="In các trang (Ctrl+P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>In</button>
+    <button class="btn" id="btn-auto" aria-pressed="false" title="Tự lưu bản nháp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/><path d="M12 8v4l3 2"/></svg>Tự lưu</button>
     <button class="btn" id="btn-blank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/></svg>Trang trắng</button>
   </div>
   <div class="seg lang" role="group" aria-label="Ngôn ngữ" title="Chọn ngôn ngữ giao diện" data-noi18n><button type="button" data-lang="vi" aria-pressed="true">VI</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
@@ -567,6 +585,17 @@ textarea.code{min-height:120px}
     <div class="row" id="ask-btns"></div>
   </div>
 </div>
+<div class="modal vmodal" id="print-modal" hidden>
+  <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="pr-title">
+    <h2 id="pr-title">In</h2>
+    <div class="field"><label for="pr-scope">Trang cần in</label><select id="pr-scope"></select></div>
+    <div class="field" id="pr-range-f" hidden><label for="pr-range">Khoảng trang</label><input type="text" id="pr-range" placeholder="1-3, 5, 8-" spellcheck="false"></div>
+    <div class="field"><label for="pr-dpi">Độ nét</label><select id="pr-dpi"><option value="150">150 dpi (in thường)</option><option value="200" selected>200 dpi (nét)</option><option value="300">300 dpi (rất nét, chậm)</option></select></div>
+    <label class="chk"><input type="checkbox" id="pr-ann" checked> In cả chú thích, kích thước đã thêm</label>
+    <p>Trình duyệt sẽ mở hộp thoại in. Ở đó chọn máy in và bỏ chọn “Đầu trang và chân trang”.</p>
+    <div class="row"><button type="button" class="btn primary" id="pr-go">In…</button><button type="button" class="btn ghost" id="pr-cancel">Hủy</button></div>
+  </div>
+</div>
 <div class="modal" id="plt-modal" hidden>
   <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="plt-title">
     <h2 id="plt-title">Mở phiên làm việc</h2>
@@ -603,6 +632,8 @@ textarea.code{min-height:120px}
       <button class="vbtn" id="v-sel" title="Đánh dấu chọn trang này" aria-label="Chọn trang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 5-5"/></svg></button>
       <button class="vbtn vdel" id="v-del" title="Xóa trang" aria-label="Xóa trang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       <span class="vsep"></span>
+      <button class="vbtn" id="v-findbtn" title="Tìm chữ (Ctrl+F)" aria-label="Tìm chữ" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></button>
+      <button class="vbtn" id="v-print" title="In (Ctrl+P)" aria-label="In"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></button>
       <button class="vbtn" id="v-layerbtn" title="Ẩn/hiện danh sách đối tượng" aria-label="Danh sách đối tượng" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
       <button class="vbtn vlang" id="v-lang" title="English" data-noi18n>EN</button>
       <button class="vbtn" id="v-close" title="Đóng (Esc)" aria-label="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -612,6 +643,7 @@ textarea.code{min-height:120px}
     <div class="rgroup" id="r-tools">
       <button class="tool" data-tool="select" title="Chọn, di chuyển, đổi cỡ (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3l12 9-5.5 1.2L15 19l-2.6 1.2-2.5-5.9L6 17.5z"/></svg><span>Chọn</span></button>
       <button class="tool" data-tool="edit" title="Sửa nội dung có sẵn của PDF (E): bấm vào dòng chữ để sửa chữ, bấm vào ảnh để di chuyển/thay/xóa. Kéo khung để gộp nhiều dòng thành một đoạn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h10M9 5v12"/><path d="M14.5 19.5l1-3.6 5-5a1.4 1.4 0 0 1 2 2l-5 5z"/></svg><span>Sửa nội dung</span></button>
+      <button class="tool" data-tool="seltext" title="Chọn chữ để sao chép (X): kéo chuột qua chữ của PDF rồi Ctrl+C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 4h6M9 20h6M12 4v16"/></svg><span>Chọn chữ</span></button>
       <button class="tool" data-tool="text" title="Chèn ô chữ (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1.5" stroke-dasharray="2.5 2"/><path d="M8 8.5h8M12 8.5V16"/></svg><span>Ô chữ</span></button>
       <button class="tool" data-tool="image" title="Chèn ảnh từ máy (hoặc dán Ctrl+V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="M21 16l-5-5-9 8"/></svg><span>Ảnh</span></button>
       <span class="rsep"></span>
@@ -676,11 +708,23 @@ textarea.code{min-height:120px}
         <svg class="vlayer cov" id="v-svg-cov" xmlns="http://www.w3.org/2000/svg"></svg>
         <svg class="vlayer hl" id="v-svg-hl" xmlns="http://www.w3.org/2000/svg"></svg>
         <svg class="vlayer main" id="v-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        <svg class="vlayer find" id="v-svg-find" xmlns="http://www.w3.org/2000/svg"></svg>
         <svg class="vlayer ui" id="v-svg-ui" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="vtext" id="v-text" hidden></div>
         <textarea id="v-ta" class="vta" hidden spellcheck="false" aria-label="Nội dung ô chữ"></textarea>
       </div>
     </div>
     <div class="vtip" id="v-tip" hidden></div>
+    <div class="vfind" id="v-find" role="search" hidden>
+      <input id="vf-in" type="text" placeholder="Tìm chữ… (Enter: kế tiếp)" spellcheck="false" autocomplete="off" aria-label="Tìm chữ">
+      <span class="vf-cnt" id="vf-cnt" aria-live="polite"></span>
+      <button id="vf-prev" title="Kết quả trước (Shift+Enter)" aria-label="Kết quả trước" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button id="vf-next" title="Kết quả kế tiếp (Enter)" aria-label="Kết quả kế tiếp" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button id="vf-case" aria-pressed="false" title="Phân biệt chữ hoa/thường">Aa</button>
+      <button id="vf-fold" aria-pressed="true" title="Bỏ qua dấu tiếng Việt (nguyen = Nguyễn)">Ă</button>
+      <button id="vf-ww" aria-pressed="false" title="Chỉ tìm cả từ">ab|</button>
+      <button id="vf-x" title="Đóng (Esc)" aria-label="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
     <aside class="vlayers" id="v-layers" aria-label="Danh sách đối tượng">
       <div class="vl-head"><span>Đối tượng trên trang</span><b id="vl-count">0</b></div>
       <div class="vl-tools" id="vl-tools">
@@ -883,7 +927,7 @@ async function makeThumb(key){
 
 /* ---------- undo ---------- */
 const copyPages = () => S.pages.map(p=>({...p}));
-function snapshot(){ S.undo.push(copyPages()); if(S.undo.length>80) S.undo.shift(); S.redo.length = 0; S.dirty = true; }
+function snapshot(){ S.rev = (S.rev || 0) + 1; S.undo.push(copyPages()); if(S.undo.length>80) S.undo.shift(); S.redo.length = 0; S.dirty = true; }
 function undo(quiet){ if(!S.undo.length){ if(!quiet) toast('Không còn gì để hoàn tác'); return; } const lab = quiet ? '' : histItems().past[0]; S.redo.push(copyPages()); S.pages = S.undo.pop(); S.dirty = true; ED.sel = null; render(); if(!quiet) toast('Đã hoàn tác: ' + lab); }
 function redo(quiet){ if(!S.redo.length){ if(!quiet) toast('Không còn gì để làm lại'); return; } const lab = quiet ? '' : histItems().future[0]; S.undo.push(copyPages()); S.pages = S.redo.pop(); S.dirty = true; ED.sel = null; render(); if(!quiet) toast('Đã làm lại: ' + lab); }
 
@@ -1667,6 +1711,7 @@ function drawAnn(){
   drawUi();
   if(ED.editing) placeTa();
   syncProps(); buildLayers(); refreshDwgChip();
+  try{ findDraw(); vtSync(); }catch(e){ console.error(e); }
 }
 
 /* ---------- canvas rendering (raster export, thumbnails, images) ---------- */
@@ -1975,8 +2020,8 @@ function setTool(t){
   if(DIM_TOOLS.has(t) && curPage() && !curPage().dwg){ openDwgSetup().then(ok => { if(ok) setTool(t); }); return; }
   ED.tool = t; if(t !== 'select') ED.sel = null;
   $$('#r-tools .tool').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
-  const pg = $('#v-page'); pg.classList.remove('t-select','t-text','t-draw','t-edit');
-  pg.classList.add(t === 'select' ? 't-select' : t === 'text' ? 't-text' : t === 'edit' ? 't-edit' : 't-draw');
+  const pg = $('#v-page'); pg.classList.remove('t-select','t-text','t-draw','t-edit','t-seltext');
+  pg.classList.add(t === 'select' ? 't-select' : t === 'text' ? 't-text' : t === 'edit' ? 't-edit' : t === 'seltext' ? 't-seltext' : 't-draw');
   ED.editHover = null; if(t === 'edit') ensureEdit();
   if(SNAP_TOOLS.has(t) && ED.snapOn) ensureVec();
   drawAnn(); syncProps(); updateTip();
@@ -2298,6 +2343,7 @@ function viewerKey(e){
   }
   if(e.target.closest('input,select,textarea')){ if(k === 'Escape') e.target.blur(); return; }
   if(MENU) return;
+  if(vKey(e)) return;
   if(sideKey(e)) return;
   const a = selAnn();
   if(mod){
@@ -2323,7 +2369,7 @@ function viewerKey(e){
     e.preventDefault(); const s = e.shiftKey ? 10 : 1, dx = k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, dy = k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0;
     ED.changed = false; beginChange(); const i = annIdx(a.id); curPage().ann[i] = moveAnn(curPage().ann[i], dx, dy); commitAnn(); return;
   }
-  const tools = { v:'select', t:'text', p:'pen', h:'hl', w:'white', u:'rect', o:'ellipse', l:'line', a:'arrow', d:'dimlin', b:'callout', e:'edit' };
+  const tools = { v:'select', t:'text', p:'pen', h:'hl', w:'white', u:'rect', o:'ellipse', l:'line', a:'arrow', d:'dimlin', b:'callout', e:'edit', x:'seltext' };
   const kl = k.toLowerCase();
   if(k === 'ArrowRight' || k === 'PageDown'){ e.preventDefault(); viewerGo(V.idx + 1); }
   else if(k === 'ArrowLeft' || k === 'PageUp'){ e.preventDefault(); viewerGo(V.idx - 1); }
@@ -3420,7 +3466,7 @@ $('#p-family').onchange = async e => { if(e.target.value === 'serif') await load
 /* =====================================================================
    LANGUAGE (VI / EN) — interface translation, user content untouched
    ===================================================================== */
-const I18N_EN = {"Thêm trang":"Add page","Trang PDF":"PDF page","xoay":"rotate","Cỡ":"Size","Lề":"Margin","Số":"No.","Ẩn":"Hide","Bút":"Pen","Chữ":"Text","Dán":"Paste","Dọc":"Portrait","Góc":"Angle","Hủy":"Cancel","Màu":"Color","Mẫu":"Template","Nét":"Stroke","Nền":"Fill","Tạo":"Create","Vừa":"Fit","Trung bình":"Medium","Xóa":"Delete","chữ":"text","dọc":"portrait","gốc":"original","nén":"compress","tâm":"center","Đậm":"Bold","Ảnh":"Image","ảnh":"image","Bắt:":"Snap:","Chấm":"Dotted","Chọn":"Select","Dừng":"Stop","Khóa":"Lock","Kiểu":"Style","Liền":"Solid","Lỗi:":"Error:","Tách":"Split","hoặc":"or","Đóng":"Close","” có":"” has","Không":"None","Phông":"Font","Số lẻ":"Decimals","không":"no","ký tự":"characters","trắng":"white","xóa ·":"delete ·","Ô chữ":"Text box","Đường":"Line","A4 dọc":"A4 portrait","Bỏ qua":"Skip","Bỏ tệp":"Remove file","Bố trí":"Layout","Chế độ":"Mode","Chủ đề":"Subject","Cỡ chữ":"Font size","Cứ mỗi":"Every","Lưu ý:":"Note:","Ra ảnh":"To image","Tất cả":"All","Vị trí":"Position","bỏ qua":"skip","kéo ra":"drag out","nét vẽ":"strokes","Đã lưu":"Saved","Đã tạo":"Created","Đã xóa":"Deleted","Đã đưa":"Moved","Đơn vị":"Unit","Độ nét":"Sharpness","Độ đậm":"Weight","Bấm vào":"Click","Bỏ chọn":"Deselect","Có chân":"With footer","Công cụ":"Tools","Làm lại":"Redo","Lưu lại":"Save","Mũi tên":"Arrow","Mở khóa":"Unlock","Nghiêng":"Italic","Nét bút":"Pen stroke","Nét đứt":"Dashed","Rất nét":"Very sharp","Sẽ xuất":"Will export","Thu nhỏ":"Zoom out","Tiêu đề":"Title","Tác giả":"Author","Tên tệp":"File name","Từ khóa":"Keywords","Văn bản":"Text","tệp mẫu":"sample files","vào đây":"here","Đa giác":"Polygon","Đang mở":"Opening","Đầu chỉ":"Leader end","Bán kính":"Radius","Bôi vàng":"Highlight","Bắt điểm":"Snap","Chéo 45°":"Diagonal 45°","Chạy OCR":"Run OCR","Chọn hết":"Select all","Chọn tệp":"Choose file","Chữ gốc:":"Original text:","Chữ nhật":"Rectangle","Cách làm":"How to","Căn giữa":"Center","Căn phải":"Align right","Căn trái":"Align left","Hoàn tác":"Undo","Khoảng “":"Range “","Không lề":"No margin","Khổ giấy":"Paper size","Kiểu nét":"Line style","Lưu .txt":"Save .txt","Màu khác":"More colors","Mở phiên":"Open session","Nhân bản":"Duplicate","Nhân đôi":"Duplicate","Nét cong":"Curve","Nội dung":"Content","Phóng to":"Zoom in","Sao chép":"Copy","Xuất PDF":"Export PDF","Xuất ảnh":"Export images","chọn hết":"select all","dòng chữ":"text line","số trang":"page numbers","trang từ":"pages from","trên nét":"on stroke","tệp PDF:":"PDF files:","Đã trích":"Extracted","Đảo chọn":"Invert selection","điểm thứ":"point no.","đỉnh góc":"angle vertex","Bong bóng":"Balloon","Che trắng":"White-out","Chéo −45°":"Diagonal −45°","Chấm gạch":"Dash-dot","Chấm tròn":"Round dots","Các trang":"Pages","Dưới giữa":"Bottom center","Dưới phải":"Bottom right","Dưới trái":"Bottom left","JPG (nhẹ)":"JPG (small)","Không nền":"No fill","Khổ trang":"Page size","Lưu phiên":"Save session","Nội dung…":"Content…","Phiên mới":"New session","Thay ảnh…":"Replace image…","Trên giữa":"Top center","Trên phải":"Top right","Tùy chỉnh":"Custom","Tệp nguồn":"Source files","Xoay phải":"Rotate right","Xoay trái":"Rotate left","Xóa trang":"Delete pages","chú thích":"annotations","giao điểm":"intersection","thiếu tệp":"missing file","· lưu lúc":"· saved at","Đang lưu…":"Saving…","Định dạng":"Format","điểm cuối":"endpoint","đoạn chữ,":"text runs,","Bắt đầu từ":"Start at","Chuyển đổi":"Convert","Chất lượng":"Quality","Chọn trang":"Select pages","Công cụ vẽ":"Drawing tools","Gỡ tệp này":"Remove this file","Hoàn thiện":"Finish","Hướng giấy":"Orientation","Không chân":"No footer","Kích thước":"Dimension","Theo đường":"Along line","Tiếng Việt":"English","Trang tính":"Sheet","Tùy chỉnh…":"Custom…","[chưa OCR]":"[no OCR yet]","hoàn tác ·":"undo ·","trung điểm":"midpoint","· Esc: hủy":"· Esc: cancel","· chậm hơn":"· slower","Đang dừng…":"Stopping…","Đang tách…":"Splitting…","Đã làm lại":"Redid","Đã xóa hẳn":"Permanently deleted","Đóng (Esc)":"Close (Esc)","Đường kính":"Diameter","Đảo thứ tự":"Reverse order","Đẩy ra sau":"Send backward","Độ dày nét":"Line width","— khớp khổ":"— fit paper","↶ Hoàn tác":"↶ Undo","Cỡ chữ (pt)":"Font size (pt)","Hoàn thiện:":"Finish:","Kiểu chuyển":"Conversion type","Lên một lớp":"Bring forward","Theo bản vẽ":"By drawing","Thu nhỏ (−)":"Zoom out (−)","Trang trước":"Previous page","Trang trắng":"Blank page","bấm để chốt":"click to confirm","Áp dụng cho":"Apply to","Ô chữ trống":"Empty text box","Đang xử lý…":"Processing…","Đã hoàn tác":"Undid","Đã sao chép":"Copied","Đã thay ảnh":"Image replaced","Đường thẳng":"Straight line",", chữ có sẵn":", existing text","Bàn làm việc":"Workbench","Có chú thích":"With annotations","Gộp vào cuối":"Append to end","JPG hoặc PNG":"JPG or PNG","Kiểu đầu chỉ":"Leader style","Lùi về trước":"Step back","Milimét (mm)":"Millimeters (mm)","Màu nền khác":"More background colors","Nét cong kín":"Closed curve","PDF sang ảnh":"PDF to Image","Phóng to (+)":"Zoom in (+)","Sửa nội dung":"Edit content","Sửa được chữ":"Editable text","Tất cả trang":"All pages","Xóa (Delete)":"Delete (Delete)","cạnh thứ hai":"second edge","hàng dữ liệu":"data rows","sửa được chữ":"editable text","trang tính ·":"sheets ·","· giữ vector":"· keep vectors","Đang mở tệp…":"Opening file…","Đang tạo tệp":"Creating file","Đã mở phiên:":"Session opened:","Độ phân giải":"Resolution","điểm thứ hai":"second point","Ảnh sang PDF":"Image to PDF","Ẩn hoặc hiện":"Hide or show","Chiều cao chữ":"Text height","Chuyển từ PDF":"Convert from PDF","Chỉ trang đầu":"First page only","Dấu thập phân":"Decimal mark","Hình chữ nhật":"Rectangle","Không mở được":"Cannot open","Lên trên cùng":"Bring to front","Lưu thiết lập":"Save settings","PNG (sắc nét)":"PNG (sharp)","Trang đã chọn":"Selected pages","Trích văn bản":"Extract text","Tên đối tượng":"Object name","Tạo & lưu PDF":"Create & save PDF","Tạo phiên mới":"Create new session","Vừa (tệp nhẹ)":"Medium (small file)","Xoay phải (R)":"Rotate right (R)","Xuống một lớp":"Send backward","Xóa đối tượng":"Delete object","cạnh thứ nhất":"first edge","sai định dạng":"invalid format","trang một tệp":"pages per file","Đang dựng ảnh":"Rendering images","Đang hiển thị":"Showing","Đang nén zip…":"Zipping…","Đang tạo PDF…":"Creating PDF…","Đánh số trang":"Page numbers","điểm thứ nhất":"first point","Bàn làm việc (":"Workbench (","Bỏ qua tệp này":"Skip this file","Chèn ô chữ (T)":"Insert text box (T)","Chọn điểm trên":"Pick a point on","Chữ kích thước":"Dimension text","Giữ nét vector":"Keep vector strokes","Kiểu phông chữ":"Font style","Nội dung ô chữ":"Text box content","PDF có lớp chữ":"PDF with text layer","Thêm PDF / ảnh":"Add PDF / images","Trang trắng A4":"Blank A4 page","Tất cả trang (":"All pages (","nhận dạng bảng":"table recognition","trang được OCR":"pages OCR'd","Đang dựng phần":"Rendering part","Đang xuất ảnh…":"Exporting images…","Đang đóng gói…":"Packaging…","Đã xóa chữ gốc":"Original text deleted","Đã xóa nét gốc":"Original stroke deleted","Đã xóa ảnh gốc":"Original image deleted","Đường gấp khúc":"Polyline","” không hợp lệ":"” is invalid","” nằm ngoài 1–":"” is outside 1–","300 dpi (chuẩn)":"300 dpi (standard)","Bảng tính trống":"Empty spreadsheet","Chuyển sang PDF":"Convert to PDF","Danh sách trang":"Page list","Dấu chấm (12.5)":"Dot (12.5)","Dấu phẩy (12,5)":"Comma (12,5)","Kiểu kích thước":"Dimension style","Mật khẩu mở tệp":"File open password","Rộng × cao (mm)":"Width × height (mm)","Trang đã chọn (":"Selected pages (","Tệp có mật khẩu":"Password-protected file","Xoay trang phải":"Rotate page right","Xoay trang trái":"Rotate page left","Xuống dưới cùng":"Send to back","dpi kèm lớp chữ":"dpi with text layer","trên đường tròn":"on circle","Đang dựng trang":"Rendering page","220 dpi (in đẹp)":"220 dpi (good print)","72 dpi (rất nhẹ)":"72 dpi (very small)",": đang dựng ảnh…":": rendering images…",": đang nhận dạng":": recognizing","Bút vẽ tự do (P)":"Freehand pen (P)","Chưa có tệp nào.":"No files yet.","Chọn một tệp PDF":"Choose a PDF file","Chữ đậm (Ctrl+B)":"Bold (Ctrl+B)","Hoặc dán mã HTML":"Or paste HTML code","Làm lại (Ctrl+Y)":"Redo (Ctrl+Y)","Phiên hiện tại (":"Current session (","Thiết lập bản vẽ":"Drawing setup","Trang tạo từ ảnh":"Page created from image","lên bàn làm việc":"to the workbench","Đang chuyển đổi…":"Converting…","Đang chép trang…":"Copying pages…","Ảnh gốc (đã sửa)":"Original image (edited)","ảnh chèn bị hỏng":"broken inserted image","Hoàn tác (Ctrl+Z)":"Undo (Ctrl+Z)","Khóa hoặc mở khóa":"Lock or unlock","Mỗi trang một tệp":"One file per page","Mở phiên làm việc":"Open work session","Nhân bản (Ctrl+D)":"Duplicate (Ctrl+D)","Theo khoảng trang":"By page range","Tách & lưu (.zip)":"Split & save (.zip)","Xem toàn màn hình":"Full screen view","Đưa lên trên cùng":"Bring to front","Độ phân giải quét":"Scan resolution","110 dpi (màn hình)":"110 dpi (screen)","Bấm đúp để đổi tên":"Double-click to rename","Bắt đầu phiên mới?":"Start a new session?","Chú thích vẽ thêm:":"Added annotations:","Không lưu được tệp":"Could not save the file","Không lưu, tạo mới":"Don't save, create new","Rất nét (tệp nặng)":"Very sharp (large file)","Số trong bong bóng":"Number in balloon","Thông tin tài liệu":"Document info","Tỉ lệ không hợp lệ":"Invalid scale","[không có lớp chữ]":"[no text layer]","Đang chuẩn bị OCR…":"Preparing OCR…","Đang đọc tệp Word…":"Reading Word file…","ảnh liên kết ngoài":"externally linked image","150 dpi (in thường)":"150 dpi (normal print)","Bấm để chọn trang ·":"Click to select page ·","Bằng kích thước ảnh":"Same as image size","Chọn tệp cần chuyển":"Choose files to convert","Danh sách đối tượng":"Object list","Không đọc được HTML":"Cannot read HTML","Mỗi trang một sheet":"One sheet per page","Ngôn ngữ trên trang":"Language on page","Số chữ số thập phân":"Number of decimals","Thay phiên hiện tại":"Replace current session","Xoay trang phải (R)":"Rotate page right (R)","Xoay trái (Shift+R)":"Rotate left (Shift+R)","[không nhận ra chữ]":"[no text recognized]","mỗi trang một slide":"one slide per page","Đang trích văn bản…":"Extracting text…","Đang đọc bảng tính…":"Reading spreadsheet…","Đưa xuống dưới cùng":"Send to back","(bật OCR để lấy chữ)":"(enable OCR to get text)","(trang không có chữ)":"(page has no text)","Chọn kiểu chuyển đổi":"Choose a conversion type","Chữ nghiêng (Ctrl+I)":"Italic (Ctrl+I)","Di chuột để đặt chữ,":"Move the mouse to place text,","Không chèn được ảnh:":"Could not insert image:","Không thay được ảnh:":"Could not replace image:","Lên một lớp (Ctrl+])":"Bring forward (Ctrl+])","Mở trên bàn làm việc":"Open on workbench","Sắp xếp theo tên tệp":"Sort by file name","Trang trước (PageUp)":"Previous page (PageUp)","Trang đang được chọn":"Currently selected page","Đối tượng trên trang":"Objects on page","đang đọc nét vector…":"reading vector strokes…","đường tròn hoặc cung":"circle or arc","Bỏ qua một chú thích:":"Skipped an annotation:","Chưa thiết lập bản vẽ":"Drawing not set up","Di chuột để đặt cung,":"Move the mouse to place the arc,","Lưu PDF tìm kiếm được":"Save searchable PDF","Lưu phiên rồi tạo mới":"Save session, then create new","Tỉ lệ (bản vẽ : thực)":"Scale (drawing : real)","gốc dưới vùng sửa/che":"original under edited/whited-out areas","tệp .html hoặc dán mã":".html file or paste code","Đã sao chép đối tượng":"Object copied","A4 (tự xoay ngang/dọc)":"A4 (auto landscape/portrait)","Không dựng được trang:":"Could not render page:","Sai mật khẩu, thử lại.":"Wrong password, try again.","Xem và chú thích trang":"View and annotate page","Xuống một lớp (Ctrl+[)":"Send backward (Ctrl+[)","Xóa đối tượng (Delete)":"Delete object (Delete)","chuẩn lưu trữ PDF/A-2b":"PDF/A-2b archival standard","cách nhau bởi dấu phẩy":"separated by commas","Đang nạp bộ nhận dạng…":"Loading recognizer…","Không còn gì để làm lại":"Nothing to redo","Vừa màn hình / 100% (0)":"Fit screen / 100% (0)","không tải được thư viện":"could not load library","Đang mở phiên làm việc…":"Opening work session…","Đang đóng gói tệp Word…":"Packaging Word file…","Đánh dấu chọn trang này":"Mark this page as selected","để tìm kiếm và bôi đen.":"to search and select.","Ẩn/hiện danh sách trang":"Show/hide page list","(chọn kèm cùng tệp HTML)":"(select together with the HTML file)",", gói trong một tệp .zip":", packed in one .zip file","Gộp tất cả vào một sheet":"Merge all into one sheet","Không còn gì để hoàn tác":"Nothing to undo","Nhập kích thước khổ giấy":"Enter paper size","Thả PDF hoặc ảnh vào đây":"Drop PDFs or images here","tài nguyên trên Internet":"Internet resources","Đang lưu phiên làm việc…":"Saving work session…","Đang tạo PDF có lớp chữ…":"Creating PDF with text layer…","Đang đọc nội dung trang…":"Reading page content…","Đang đọc tệp PowerPoint…":"Reading PowerPoint file…","Đã lưu thiết lập bản vẽ:":"Drawing setup saved:","Độ rộng so với cạnh ngắn":"Width relative to short edge","Chọn ít nhất một ngôn ngữ":"Select at least one language","Chữ gốc (đã xóa nội dung)":"Original text (content deleted)","Không dựng được slide nào":"No slides could be rendered","Theo kích thước trang PDF":"Same as PDF page size","Tệp không đúng loại. Cần:":"Wrong file type. Needed:","Tự chọn theo độ rộng bảng":"Auto by table width","Xem toàn màn hình (Enter)":"Full screen view (Enter)","Xoay trang trái (Shift+R)":"Rotate page left (Shift+R)","Đang đóng gói PowerPoint…":"Packaging PowerPoint…","Đã tạo phiên làm việc mới":"New work session created","Đóng dấu chìm (watermark)":"Watermark","Dán vào trang này (Ctrl+V)":"Paste on this page (Ctrl+V)","Không có ảnh nào dùng được":"No usable images","Đang nạp bộ nhận dạng chữ…":"Loading text recognizer…","Đã thêm trang trắng ở cuối":"Blank page added at the end","Bỏ số 0 thừa (12.50 → 12.5)":"Drop trailing zeros (12.50 → 12.5)","Chọn, di chuyển, đổi cỡ (V)":"Select, move, resize (V)","Giữ nguyên hình (ảnh trang)":"Keep appearance (page images)","Tệp không phải .pptx hợp lệ":"Not a valid .pptx file","Ẩn/hiện danh sách đối tượng":"Show/hide object list","Bấm vào chi tiết cần chỉ rồi":"Click the detail to point at, then","Không có trang nào để chuyển":"No pages to convert","Không khởi động được bộ OCR:":"Could not start OCR:","Không xóa được nội dung gốc:":"Could not remove original content:","Lên trên cùng (Ctrl+Shift+])":"Bring to front (Ctrl+Shift+])","Áp dụng cho tất cả các trang":"Apply to all pages","An toàn (ảnh trang + lớp chữ)":"Safe (page image + text layer)","Khổ trang bằng kích thước ảnh":"Page size = image size","Bỏ qua trang đã có sẵn lớp chữ":"Skip pages that already have a text layer","Chọn một kiểu chuyển đổi trước":"Choose a conversion type first","Xuống dưới cùng (Ctrl+Shift+[)":"Send to back (Ctrl+Shift+[)","Đang đọc chữ và ảnh của trang…":"Reading text and images on page…","· giữ Shift: đo theo đường xiên":"· hold Shift: measure along slant","<h1>Tiêu đề</h1><p>Nội dung…</p>":"<h1>Title</h1><p>Content…</p>","HTML (chọn kèm ảnh, CSS đi cùng)":"HTML (select with images, CSS)","Hình elip (giữ Shift: hình tròn)":"Ellipse (hold Shift: circle)","Không đọc được nội dung tệp Word":"Cannot read Word file content","Mũi tên (giữ Shift: bắt góc 45°)":"Arrow (hold Shift: snap 45°)","Thay ảnh khác, giữ nguyên vị trí":"Replace image, keep position","để đặt bong bóng · số tiếp theo:":"to place the balloon · next number:","Che trắng: phủ trắng một vùng (W)":"White-out: cover an area with white (W)","Chèn ảnh từ máy (hoặc dán Ctrl+V)":"Insert image from computer (or paste Ctrl+V)","Di chuột để đặt đường kích thước,":"Move the mouse to place the dimension line,","Không có dòng chữ nào trong khung":"No text lines in the box","trang đã có kết quả (sẽ dùng lại)":"pages already have results (will reuse)","Đã xóa trang · Ctrl+Z để hoàn tác":"Page deleted · Ctrl+Z to undo","Hiện (đang ẩn, sẽ không in ra PDF)":"Show (hidden, will not print to PDF)","Đặt vào khổ A4 (tự xoay ngang/dọc)":"Fit to A4 (auto landscape/portrait)","Khoảng trang (theo thứ tự trên bàn)":"Page range (in workbench order)","Nhập khoảng trang, ví dụ 1-3, 5, 8-":"Enter page range, e.g. 1-3, 5, 8-","Chép chữ của trang vào ghi chú slide":"Copy page text to slide notes","Đường thẳng (giữ Shift: bắt góc 45°)":"Line (hold Shift: snap 45°)","ảnh hỏng hoặc định dạng không hỗ trợ":"broken image or unsupported format","Hình chữ nhật (giữ Shift: hình vuông)":"Rectangle (hold Shift: square)","Tự nhận dạng chữ (OCR) cho trang scan":"Auto text recognition (OCR) for scanned pages","tệp nguồn, theo đúng thứ tự trên bàn.":"source files, in workbench order.","Nén mạnh (chuyển trang thành ảnh JPEG)":"Strong compression (pages to JPEG images)","trang dùng chữ có sẵn hoặc kết quả cũ)":"pages use existing text or earlier results)","Đổi chữ số thành số (1.234,5 → 1234.5)":"Convert numeric text to numbers (1.234,5 → 1234.5)","Đã chèn trang trắng sau trang chọn cuối":"Blank page inserted after the last selected page","Bút bôi vàng (H) · giữ Shift để kẻ thẳng":"Highlighter (H) · hold Shift for a straight line","Các đối tượng, trên cùng là lớp nằm trên":"Objects, topmost is the top layer","Mở phiên làm việc đã lưu (.plt) · Ctrl+O":"Open a saved work session (.plt) · Ctrl+O","Sao chép để dán sang trang khác (Ctrl+C)":"Copy to paste on another page (Ctrl+C)","Đã dừng. Các trang đã xong được giữ lại.":"Stopped. Finished pages were kept.","Thiết lập bản vẽ: khổ giấy, tỉ lệ, đơn vị":"Drawing setup: paper size, scale, units","biểu đồ/hình vẽ chưa hỗ trợ nên bị bỏ qua":"charts/drawings not supported yet, skipped","(kiểm tra thư mục lib nằm cạnh index.html)":"(check the lib folder next to index.html)","Bàn làm việc đang trống, chưa có gì để lưu":"Workbench is empty, nothing to save","trang (giữ dạng vector, chữ vẫn chọn được)":"pages (vector kept, text still selectable)","Đã bôi đen toàn bộ, bấm Ctrl+C để sao chép":"Everything selected, press Ctrl+C to copy",". Kích thước đo = độ dài trên giấy × tỉ lệ.":". Measured size = length on paper × scale.","Chọn một mục bên trái, rồi kéo thả tệp vào.":"Pick an item on the left, then drop files in.","Không tìm thấy chữ. Có thể đây là bản scan.":"No text found. This may be a scan.","ảnh định dạng EMF/WMF hoặc liên kết ngoài (":"EMF/WMF images or external links (","3 điểm thẳng hàng, không tạo được đường tròn":"3 collinear points, cannot make a circle","Khóa (không chọn, không kéo được trên trang)":"Lock (cannot select or drag on page)","Tệp được mã hóa: trang sẽ xuất dưới dạng ảnh":"Encrypted file: pages will be exported as images","· trang không có nét vector, chọn điểm tự do":"· page has no vector strokes, pick points freely","<> là giá trị đo. Ví dụ: 2x <>  hoặc  <> ±0.1":"<> is the measured value. E.g.: 2x <>  or  <> ±0.1","Kèm lớp chữ ẩn (tìm kiếm, bôi đen, copy được)":"With hidden text layer (searchable, selectable, copyable)","trang không có chữ nên được đặt dưới dạng ảnh":"pages have no text so were placed as images","Bắt đầu phiên làm việc mới (bàn làm việc trống)":"Start a new work session (empty workbench)","trang. Bàn làm việc hiện đang có tài liệu khác.":"pages. The workbench currently has other documents.","Đã sao chép. Mở trang khác rồi bấm Dán (Ctrl+V)":"Copied. Open another page and press Paste (Ctrl+V)","Kết quả nhận dạng sẽ hiện ở đây, từng trang một.":"Recognition results will appear here, page by page.","trang) sẽ được dọn trống. Phiên này đã được lưu.":"pages) will be cleared. This session has been saved.","” không phải tệp phiên làm việc của MrT PDFlover":"” is not a MrT PDFlover work session file","Chọn tệp .html (có thể chọn kèm ảnh, CSS đi cùng)":"Choose an .html file (you can include images, CSS)","Đã xóa nét gốc · xóa mục này ở danh sách để khôi phục":"Original stroke deleted · delete this item in the list to restore","(nét vẽ sẽ sáng cam), hoặc chọn 3 điểm trên đường tròn":"(strokes light up orange), or pick 3 points on the circle","Xóa hẳn chữ/ảnh gốc nằm dưới vùng đã sửa hoặc che trắng":"Permanently remove original text/images under edited or whited-out areas","gốc · xóa tiếp mục này ở danh sách để khôi phục bản gốc":"original · delete this item in the list to restore the original","Lưu phiên làm việc thành tệp .plt để mở lại sau · Ctrl+S":"Save the work session as a .plt file to reopen later · Ctrl+S","Đối tượng đang khóa. Mở khóa ở danh sách bên phải để xóa":"Object is locked. Unlock it in the list on the right to delete","để bạn thử. Khi bạn thêm tệp của mình, tệp mẫu sẽ tự gỡ.":"for you to try. When you add your own files, the samples are removed.","đoạn chỉ được che phủ (phông chữ thiếu thông tin độ rộng)":"runs were only covered (font lacks width info)",". Nếu cần nộp hồ sơ chính thức, có thể kiểm lại bằng veraPDF.":". For official submissions, verify with veraPDF.","Góc: chọn đỉnh, điểm trên cạnh 1, điểm trên cạnh 2 rồi đặt cung":"Angle: pick the vertex, a point on edge 1, a point on edge 2, then place the arc","Bán kính: bấm vào đường tròn/cung (hoặc chọn 3 điểm) rồi đặt chữ":"Radius: click a circle/arc (or pick 3 points), then place the text","Các thiết lập này áp dụng cho mọi tệp PDF xuất ra (cả khi tách).":"These settings apply to every exported PDF (including splits).","Đường kính: bấm vào đường tròn/cung (hoặc chọn 3 điểm) rồi đặt chữ":"Diameter: click a circle/arc (or pick 3 points), then place the text","Mỗi trang thành một ảnh. Nhiều trang sẽ được gói trong một tệp .zip.":"Each page becomes an image. Multiple pages are packed in one .zip file.","Nhận dạng ngay trên máy, không cần mạng, tệp không rời máy. Tạo được":"Recognition runs on this computer, no network needed, files never leave it. Can create","Chỉ nhận tệp PDF, ảnh (JPG, PNG, WebP, GIF…) hoặc phiên làm việc .plt":"Only PDF, images (JPG, PNG, WebP, GIF…) or .plt work sessions are accepted","Chưa có đối tượng nào. Chọn một công cụ ở thanh trên rồi vẽ lên trang.":"No objects yet. Pick a tool on the top bar and draw on the page.","PDF giữ nguyên hình trang, thêm lớp chữ vô hình để tìm kiếm và bôi đen":"PDF keeps the page appearance, adds an invisible text layer for search and selection","Chạy hoàn toàn trên máy này, không cần mạng. Tệp không rời khỏi máy bạn.":"Runs entirely on this computer, no network needed. Files never leave your machine.","Giảm dung lượng đáng kể với bản scan. Văn bản sẽ không còn chọn/tìm được.":"Greatly reduces size for scans. Text will no longer be selectable/searchable.","Bong bóng đánh số (B): bấm vào chi tiết rồi kéo ra để đặt. Số tự tăng từ 1":"Numbered balloon (B): click the detail, then drag out to place. Numbers start at 1","(đường, khung, hình tròn…) của PDF để sửa · kéo khung để gộp nhiều dòng chữ":"(lines, frames, circles…) of the PDF to edit · drag a box to merge several text lines","Sau khi mở, bản xuất ra sẽ không còn mật khẩu (trang được chuyển thành ảnh).":"After opening, the export will have no password (pages are converted to images).","Văn bản trích ra sẽ hiện ở đây. Bản scan (ảnh) không có lớp chữ nên sẽ trống.":"Extracted text will appear here. Scans (images) have no text layer, so it will be empty.","+bấm chọn một dải · kéo thả để đổi vị trí (kéo trang đã chọn sẽ kéo cả nhóm) ·":"+click selects a range · drag to reorder (dragging a selected page moves the whole group) ·","Mọi chuyển đổi chạy ngay trên máy này, không cần mạng và không gửi tệp đi đâu.":"All conversions run on this computer, no network needed, files are not sent anywhere.","Hình trang được giữ nguyên, chữ vẫn tìm kiếm được. Tệp có thể nặng hơn bản gốc.":"Page appearance is kept, text stays searchable. The file may be larger than the original.","Trang này không có chữ/ảnh dạng PDF để sửa (bản scan: dùng OCR, hoặc Che trắng + Ô chữ)":"This page has no PDF text/images to edit (scan: use OCR, or White-out + Text box)","trang) có thay đổi chưa lưu. Nếu không lưu, các thay đổi, chú thích và kích thước sẽ mất.":"pages) have unsaved changes. If not saved, changes, annotations and dimensions will be lost.","ảnh không hiển thị được (thường là định dạng EMF/WMF của Office; hãy chèn lại dưới dạng PNG/JPG)":"images could not be displayed (usually Office EMF/WMF; re-insert as PNG/JPG)","Ghép nhiều ảnh thành một tệp PDF, mỗi ảnh một trang. Ảnh chụp điện thoại được tự xoay đúng chiều.":"Combine many images into one PDF, one image per page. Phone photos are auto-rotated upright.","Bắt điểm theo nét vector của PDF: điểm cuối, trung điểm, tâm, giao điểm, trên nét. Giữ Alt để tạm tắt":"Snap to the PDF's vector strokes: endpoint, midpoint, center, intersection, on stroke. Hold Alt to disable temporarily","Trang này không có chữ hoặc ảnh dạng PDF để sửa (có thể là bản scan: dùng OCR hoặc Che trắng + Ô chữ)":"This page has no PDF text or images to edit (may be a scan: use OCR or White-out + Text box)","Giữ nguyên nội dung gốc. Chỉ đạt chuẩn nếu PDF gốc đã nhúng đủ font; nếu không chắc, dùng chế độ an toàn.":"Keeps the original content. Compliant only if the original PDF embeds all fonts; if unsure, use safe mode.","Kích thước dài (D): chọn 2 điểm rồi đặt đường kích thước. Tự nhận ngang/dọc, giữ Shift để đo theo đường xiên":"Linear dimension (D): pick 2 points, then place the dimension line. Auto horizontal/vertical, hold Shift to measure along a slant","Mỗi trang PDF thành một slide, khung slide theo tỉ lệ trang. Chữ của trang được chép vào phần ghi chú (notes).":"Each PDF page becomes a slide, slide frame matches the page ratio. Page text is copied into the notes.","Trên cùng danh sách = lớp nằm trên. Kéo thả để đổi thứ tự, bấm đúp tên để đổi tên. Đối tượng ẩn sẽ không in ra PDF.":"Top of the list = top layer. Drag to reorder, double-click a name to rename. Hidden objects are not printed to PDF.","Gộp nhiều tệp, kéo thả để sắp xếp trang, xoay, xóa, tách, đánh số trang, đóng dấu chìm, nén, xuất ảnh hoặc trích văn bản.":"Merge files, drag to reorder pages, rotate, delete, split, number pages, watermark, compress, export images or extract text.","Bảng tính được chia trang theo hàng, không cắt ngang một dòng. Giữ số liệu và định dạng số; màu ô và biểu đồ không được giữ.":"The spreadsheet is paginated by rows without cutting a row. Values and number formats are kept; cell colors and charts are not.","Nhận dạng cột theo khoảng trắng giữa các chữ, mỗi dòng chữ thành một hàng. Hợp nhất với bảng kê, báo giá, BOM xuất từ phần mềm.":"Columns are detected from gaps between words, each text line becomes a row. Suited to lists, quotes and BOMs exported from software.","Mỗi slide thành một trang PDF đúng tỉ lệ khung. Hiệu ứng chuyển động không được giữ. Tệp .ppt đời cũ cần lưu lại thành .pptx trước.":"Each slide becomes a PDF page at the slide ratio. Animations are not kept. Old .ppt files must be re-saved as .pptx first.","Sửa nội dung có sẵn của PDF (E): bấm vào dòng chữ để sửa chữ, bấm vào ảnh để di chuyển/thay/xóa. Kéo khung để gộp nhiều dòng thành một đoạn":"Edit existing PDF content (E): click a text line to edit text, click an image to move/replace/delete. Drag a box to merge several lines into one paragraph","Dựng lại trang Word như khi mở trên máy, rồi xuất PDF. Chữ hiển thị bằng font có trên máy này. Tệp .doc đời cũ cần lưu lại thành .docx trước.":"Re-renders the Word pages as on the computer, then exports PDF. Text uses fonts available on this computer. Old .doc files must be re-saved as .docx first.","Chế độ “sửa được” dựng lại đoạn văn, tiêu đề, chữ đậm và căn giữa để bạn sửa trong Word. Chế độ “giữ nguyên hình” đặt mỗi trang thành một ảnh.":"“Editable” mode rebuilds paragraphs, headings, bold and centering for editing in Word. “Keep appearance” mode turns each page into an image.","Lăn chuột: phóng to/thu nhỏ · Kéo vùng trống hoặc giữ Space: di chuyển · Bấm đúp ô chữ để sửa · V T P H W: đổi công cụ · Ctrl+Z / Ctrl+Y · Esc: thoát":"Mouse wheel: zoom · Drag empty area or hold Space: pan · Double-click a text box to edit · V T P H W: switch tool · Ctrl+Z / Ctrl+Y · Esc: exit","Tạo tệp theo chuẩn lưu trữ PDF/A-2b: nhúng hồ sơ màu sRGB, siêu dữ liệu XMP và font. Chế độ “an toàn” dựng lại trang thành ảnh kèm lớp chữ ẩn nên luôn đạt chuẩn.":"Creates a PDF/A-2b archival file: embeds the sRGB color profile, XMP metadata and fonts. “Safe” mode re-renders pages as images with a hidden text layer, so it always complies.","Chuyển trang HTML thành PDF khổ A4. Nếu trang dùng ảnh hoặc CSS ở tệp riêng (ví dụ logo.png, style.css), hãy chọn hoặc kéo thả chúng cùng lúc với tệp HTML. Script trong trang không được chạy, tài nguyên trên Internet bị bỏ qua.":"Converts an HTML page to A4 PDF. If the page uses images or CSS in separate files (e.g. logo.png, style.css), select or drop them together with the HTML file. Scripts in the page are not run; Internet resources are ignored.","Trang":"Page","trang":"pages","Xoay":"Rotate","Ngang":"Landscape","ngang":"landscape","tr.":"p.","Elip":"Ellipse","Excel sang PDF":"Excel to PDF","HTML sang PDF":"HTML to PDF","PDF sang Excel":"PDF to Excel","PDF sang PDF/A":"PDF to PDF/A","PDF sang PowerPoint":"PDF to PowerPoint","PDF sang Word":"PDF to Word","PowerPoint sang PDF":"PowerPoint to PDF","Word sang PDF":"Word to PDF","Trang 1":"Page 1","Trang 1/12":"Page 1/12","xoay ·":"rotate ·","Trang tính “":"Sheet “","Ngôn ngữ":"Language","giây":"s","Trang sau (PageDown)":"Next page (PageDown)","Trang sau":"Next page","Chọn ngôn ngữ giao diện":"Choose interface language","Thả các tệp":"Drop","Thả tệp":"Drop","Gỡ":"Remove","Dùng các trang trên bàn làm việc":"Use the workbench pages","nét gốc":"original stroke","chữ gốc":"original text","ảnh gốc":"original image","Thêm":"Add","Thay đổi trang":"Change pages","đối tượng":"objects","Xóa nội dung gốc":"Delete original content","Hiện":"Show","Đổi tên":"Rename","Sửa chữ":"Edit text","Sửa":"Edit","Đổi lớp đối tượng":"Reorder objects","Đổi thứ tự trang":"Reorder pages","Thao tác":"Action","thao tác":"actions","Lịch sử thao tác":"Action history","● Trạng thái hiện tại":"● Current state","Đang sao chép trang…":"Copying pages…","mở trang khác hoặc phiên khác rồi bấm Dán (Ctrl+V)":"open another page or session, then press Paste (Ctrl+V)","Chưa sao chép trang nào":"No pages copied yet","Đang dán trang…":"Pasting pages…","Sao chép ·":"Copy ·","Đã dán":"Pasted","· Ctrl+Z để hoàn tác":"· Ctrl+Z to undo","Đã nhân bản":"Duplicated","Đã chèn trang trắng":"Blank page inserted","Dán sau trang này":"Paste after this page","Dán trước trang này":"Paste before this page","Chèn trang trắng phía sau":"Insert blank page after","Chọn tất cả trang":"Select all pages","Đã chọn":"Selected","Phiên làm việc MrT PDFlover":"MrT PDFlover work session","Lưu đè vào":"Overwrite","Ctrl+Shift+S: lưu thành tệp khác":"Ctrl+Shift+S: save as another file","Lưu phiên làm việc thành tệp .plt để mở lại sau (Ctrl+S)":"Save the work session as a .plt file to reopen later (Ctrl+S)","Không có quyền ghi vào tệp":"No permission to write the file","Đã lưu đè":"Overwrote","Không ghi đè được":"Could not overwrite",", hãy chọn nơi lưu":", please choose where to save","Không lưu được:":"Could not save:","· lần sau Ctrl+S sẽ lưu đè tệp này":"· next time Ctrl+S overwrites this file","Đã hoàn tác:":"Undid:","Đã làm lại:":"Redid:","Hoàn tác:":"Undo:","Làm lại:":"Redo:"};
+const I18N_EN = {"Tự lưu bản nháp: BẬT":"Autosave draft: ON","lần cuối":"last saved","lỗi, chưa lưu được":"error, not saved yet","Bản nháp nằm trong bộ nhớ trình duyệt của máy này, tự xóa khi bạn lưu phiên. Bấm để tắt.":"The draft is kept in this computer's browser and deleted when you save the session. Click to turn off.","Tự lưu bản nháp: TẮT. Bật để khôi phục công việc nếu trình duyệt bị đóng đột ngột (bản nháp lưu trong trình duyệt của máy này).":"Autosave draft: OFF. Turn on to recover your work if the browser closes unexpectedly (the draft is kept in this computer's browser).","Chọn chữ":"Select text","In":"Print","Tự lưu":"Autosave","Tìm chữ":"Find text","Trang đang xem":"Current page","Theo khoảng trang":"By page range","Trang cần in":"Pages to print","Khoảng trang":"Page range","Độ nét":"Sharpness","150 dpi (in thường)":"150 dpi (normal print)","200 dpi (nét)":"200 dpi (sharp)","300 dpi (rất nét, chậm)":"300 dpi (very sharp, slow)","In cả chú thích, kích thước đã thêm":"Print added annotations and dimensions too","Trình duyệt sẽ mở hộp thoại in. Ở đó chọn máy in và bỏ chọn “Đầu trang và chân trang”.":"The browser will open the print dialog. Choose the printer there and untick “Headers and footers”.","In…":"Print…","In các trang (Ctrl+P)":"Print pages (Ctrl+P)","In (Ctrl+P)":"Print (Ctrl+P)","Tìm chữ (Ctrl+F)":"Find text (Ctrl+F)","Tìm chữ… (Enter: kế tiếp)":"Find text… (Enter: next)","Kết quả trước (Shift+Enter)":"Previous result (Shift+Enter)","Kết quả kế tiếp (Enter)":"Next result (Enter)","Phân biệt chữ hoa/thường":"Match case","Bỏ qua dấu tiếng Việt (nguyen = Nguyễn)":"Ignore Vietnamese accents (nguyen = Nguyễn)","Chỉ tìm cả từ":"Whole words only","Chọn chữ để sao chép (X): kéo chuột qua chữ của PDF rồi Ctrl+C":"Select text to copy (X): drag over PDF text, then Ctrl+C","Không có kết quả":"No results","Không có ·":"None ·","trang chưa có chữ":"pages without text","Đang tìm…":"Searching…","Đã sao chép chữ":"Text copied","Trang này chưa có chữ (có thể là bản scan). Dùng OCR rồi chọn lại.":"This page has no text yet (maybe a scan). Run OCR, then select again.","Bàn làm việc đang trống, chưa có gì để in":"Workbench is empty, nothing to print","Không có trang nào để in":"No pages to print","Đang chuẩn bị in…":"Preparing to print…","Đang mở hộp thoại in…":"Opening print dialog…","Không mở được hộp thoại in:":"Could not open the print dialog:","Tự lưu bản nháp":"Autosave draft","Đã tắt tự lưu và xóa bản nháp":"Autosave off, draft deleted","Đã bật tự lưu bản nháp (lưu trong trình duyệt của máy này, tự xóa khi bạn lưu phiên)":"Autosave on (stored in this computer's browser, deleted when you save the session)","Khôi phục bản tự lưu?":"Restore the autosaved draft?","Khôi phục":"Restore","Xóa bản tự lưu":"Delete the draft","Để sau":"Later","Lần làm việc trước chưa được lưu. Có bản tự lưu lúc":"Your last session was not saved. There is an autosave from","Mở lại bản này?":"Open it again?","MB). ":"MB). ","Thêm trang":"Add page","Trang PDF":"PDF page","xoay":"rotate","Cỡ":"Size","Lề":"Margin","Số":"No.","Ẩn":"Hide","Bút":"Pen","Chữ":"Text","Dán":"Paste","Dọc":"Portrait","Góc":"Angle","Hủy":"Cancel","Màu":"Color","Mẫu":"Template","Nét":"Stroke","Nền":"Fill","Tạo":"Create","Vừa":"Fit","Trung bình":"Medium","Xóa":"Delete","chữ":"text","dọc":"portrait","gốc":"original","nén":"compress","tâm":"center","Đậm":"Bold","Ảnh":"Image","ảnh":"image","Bắt:":"Snap:","Chấm":"Dotted","Chọn":"Select","Dừng":"Stop","Khóa":"Lock","Kiểu":"Style","Liền":"Solid","Lỗi:":"Error:","Tách":"Split","hoặc":"or","Đóng":"Close","” có":"” has","Không":"None","Phông":"Font","Số lẻ":"Decimals","không":"no","ký tự":"characters","trắng":"white","xóa ·":"delete ·","Ô chữ":"Text box","Đường":"Line","A4 dọc":"A4 portrait","Bỏ qua":"Skip","Bỏ tệp":"Remove file","Bố trí":"Layout","Chế độ":"Mode","Chủ đề":"Subject","Cỡ chữ":"Font size","Cứ mỗi":"Every","Lưu ý:":"Note:","Ra ảnh":"To image","Tất cả":"All","Vị trí":"Position","bỏ qua":"skip","kéo ra":"drag out","nét vẽ":"strokes","Đã lưu":"Saved","Đã tạo":"Created","Đã xóa":"Deleted","Đã đưa":"Moved","Đơn vị":"Unit","Độ nét":"Sharpness","Độ đậm":"Weight","Bấm vào":"Click","Bỏ chọn":"Deselect","Có chân":"With footer","Công cụ":"Tools","Làm lại":"Redo","Lưu lại":"Save","Mũi tên":"Arrow","Mở khóa":"Unlock","Nghiêng":"Italic","Nét bút":"Pen stroke","Nét đứt":"Dashed","Rất nét":"Very sharp","Sẽ xuất":"Will export","Thu nhỏ":"Zoom out","Tiêu đề":"Title","Tác giả":"Author","Tên tệp":"File name","Từ khóa":"Keywords","Văn bản":"Text","tệp mẫu":"sample files","vào đây":"here","Đa giác":"Polygon","Đang mở":"Opening","Đầu chỉ":"Leader end","Bán kính":"Radius","Bôi vàng":"Highlight","Bắt điểm":"Snap","Chéo 45°":"Diagonal 45°","Chạy OCR":"Run OCR","Chọn hết":"Select all","Chọn tệp":"Choose file","Chữ gốc:":"Original text:","Chữ nhật":"Rectangle","Cách làm":"How to","Căn giữa":"Center","Căn phải":"Align right","Căn trái":"Align left","Hoàn tác":"Undo","Khoảng “":"Range “","Không lề":"No margin","Khổ giấy":"Paper size","Kiểu nét":"Line style","Lưu .txt":"Save .txt","Màu khác":"More colors","Mở phiên":"Open session","Nhân bản":"Duplicate","Nhân đôi":"Duplicate","Nét cong":"Curve","Nội dung":"Content","Phóng to":"Zoom in","Sao chép":"Copy","Xuất PDF":"Export PDF","Xuất ảnh":"Export images","chọn hết":"select all","dòng chữ":"text line","số trang":"page numbers","trang từ":"pages from","trên nét":"on stroke","tệp PDF:":"PDF files:","Đã trích":"Extracted","Đảo chọn":"Invert selection","điểm thứ":"point no.","đỉnh góc":"angle vertex","Bong bóng":"Balloon","Che trắng":"White-out","Chéo −45°":"Diagonal −45°","Chấm gạch":"Dash-dot","Chấm tròn":"Round dots","Các trang":"Pages","Dưới giữa":"Bottom center","Dưới phải":"Bottom right","Dưới trái":"Bottom left","JPG (nhẹ)":"JPG (small)","Không nền":"No fill","Khổ trang":"Page size","Lưu phiên":"Save session","Nội dung…":"Content…","Phiên mới":"New session","Thay ảnh…":"Replace image…","Trên giữa":"Top center","Trên phải":"Top right","Tùy chỉnh":"Custom","Tệp nguồn":"Source files","Xoay phải":"Rotate right","Xoay trái":"Rotate left","Xóa trang":"Delete pages","chú thích":"annotations","giao điểm":"intersection","thiếu tệp":"missing file","· lưu lúc":"· saved at","Đang lưu…":"Saving…","Định dạng":"Format","điểm cuối":"endpoint","đoạn chữ,":"text runs,","Bắt đầu từ":"Start at","Chuyển đổi":"Convert","Chất lượng":"Quality","Chọn trang":"Select pages","Công cụ vẽ":"Drawing tools","Gỡ tệp này":"Remove this file","Hoàn thiện":"Finish","Hướng giấy":"Orientation","Không chân":"No footer","Kích thước":"Dimension","Theo đường":"Along line","Tiếng Việt":"English","Trang tính":"Sheet","Tùy chỉnh…":"Custom…","[chưa OCR]":"[no OCR yet]","hoàn tác ·":"undo ·","trung điểm":"midpoint","· Esc: hủy":"· Esc: cancel","· chậm hơn":"· slower","Đang dừng…":"Stopping…","Đang tách…":"Splitting…","Đã làm lại":"Redid","Đã xóa hẳn":"Permanently deleted","Đóng (Esc)":"Close (Esc)","Đường kính":"Diameter","Đảo thứ tự":"Reverse order","Đẩy ra sau":"Send backward","Độ dày nét":"Line width","— khớp khổ":"— fit paper","↶ Hoàn tác":"↶ Undo","Cỡ chữ (pt)":"Font size (pt)","Hoàn thiện:":"Finish:","Kiểu chuyển":"Conversion type","Lên một lớp":"Bring forward","Theo bản vẽ":"By drawing","Thu nhỏ (−)":"Zoom out (−)","Trang trước":"Previous page","Trang trắng":"Blank page","bấm để chốt":"click to confirm","Áp dụng cho":"Apply to","Ô chữ trống":"Empty text box","Đang xử lý…":"Processing…","Đã hoàn tác":"Undid","Đã sao chép":"Copied","Đã thay ảnh":"Image replaced","Đường thẳng":"Straight line",", chữ có sẵn":", existing text","Bàn làm việc":"Workbench","Có chú thích":"With annotations","Gộp vào cuối":"Append to end","JPG hoặc PNG":"JPG or PNG","Kiểu đầu chỉ":"Leader style","Lùi về trước":"Step back","Milimét (mm)":"Millimeters (mm)","Màu nền khác":"More background colors","Nét cong kín":"Closed curve","PDF sang ảnh":"PDF to Image","Phóng to (+)":"Zoom in (+)","Sửa nội dung":"Edit content","Sửa được chữ":"Editable text","Tất cả trang":"All pages","Xóa (Delete)":"Delete (Delete)","cạnh thứ hai":"second edge","hàng dữ liệu":"data rows","sửa được chữ":"editable text","trang tính ·":"sheets ·","· giữ vector":"· keep vectors","Đang mở tệp…":"Opening file…","Đang tạo tệp":"Creating file","Đã mở phiên:":"Session opened:","Độ phân giải":"Resolution","điểm thứ hai":"second point","Ảnh sang PDF":"Image to PDF","Ẩn hoặc hiện":"Hide or show","Chiều cao chữ":"Text height","Chuyển từ PDF":"Convert from PDF","Chỉ trang đầu":"First page only","Dấu thập phân":"Decimal mark","Hình chữ nhật":"Rectangle","Không mở được":"Cannot open","Lên trên cùng":"Bring to front","Lưu thiết lập":"Save settings","PNG (sắc nét)":"PNG (sharp)","Trang đã chọn":"Selected pages","Trích văn bản":"Extract text","Tên đối tượng":"Object name","Tạo & lưu PDF":"Create & save PDF","Tạo phiên mới":"Create new session","Vừa (tệp nhẹ)":"Medium (small file)","Xoay phải (R)":"Rotate right (R)","Xuống một lớp":"Send backward","Xóa đối tượng":"Delete object","cạnh thứ nhất":"first edge","sai định dạng":"invalid format","trang một tệp":"pages per file","Đang dựng ảnh":"Rendering images","Đang hiển thị":"Showing","Đang nén zip…":"Zipping…","Đang tạo PDF…":"Creating PDF…","Đánh số trang":"Page numbers","điểm thứ nhất":"first point","Bàn làm việc (":"Workbench (","Bỏ qua tệp này":"Skip this file","Chèn ô chữ (T)":"Insert text box (T)","Chọn điểm trên":"Pick a point on","Chữ kích thước":"Dimension text","Giữ nét vector":"Keep vector strokes","Kiểu phông chữ":"Font style","Nội dung ô chữ":"Text box content","PDF có lớp chữ":"PDF with text layer","Thêm PDF / ảnh":"Add PDF / images","Trang trắng A4":"Blank A4 page","Tất cả trang (":"All pages (","nhận dạng bảng":"table recognition","trang được OCR":"pages OCR'd","Đang dựng phần":"Rendering part","Đang xuất ảnh…":"Exporting images…","Đang đóng gói…":"Packaging…","Đã xóa chữ gốc":"Original text deleted","Đã xóa nét gốc":"Original stroke deleted","Đã xóa ảnh gốc":"Original image deleted","Đường gấp khúc":"Polyline","” không hợp lệ":"” is invalid","” nằm ngoài 1–":"” is outside 1–","300 dpi (chuẩn)":"300 dpi (standard)","Bảng tính trống":"Empty spreadsheet","Chuyển sang PDF":"Convert to PDF","Danh sách trang":"Page list","Dấu chấm (12.5)":"Dot (12.5)","Dấu phẩy (12,5)":"Comma (12,5)","Kiểu kích thước":"Dimension style","Mật khẩu mở tệp":"File open password","Rộng × cao (mm)":"Width × height (mm)","Trang đã chọn (":"Selected pages (","Tệp có mật khẩu":"Password-protected file","Xoay trang phải":"Rotate page right","Xoay trang trái":"Rotate page left","Xuống dưới cùng":"Send to back","dpi kèm lớp chữ":"dpi with text layer","trên đường tròn":"on circle","Đang dựng trang":"Rendering page","220 dpi (in đẹp)":"220 dpi (good print)","72 dpi (rất nhẹ)":"72 dpi (very small)",": đang dựng ảnh…":": rendering images…",": đang nhận dạng":": recognizing","Bút vẽ tự do (P)":"Freehand pen (P)","Chưa có tệp nào.":"No files yet.","Chọn một tệp PDF":"Choose a PDF file","Chữ đậm (Ctrl+B)":"Bold (Ctrl+B)","Hoặc dán mã HTML":"Or paste HTML code","Làm lại (Ctrl+Y)":"Redo (Ctrl+Y)","Phiên hiện tại (":"Current session (","Thiết lập bản vẽ":"Drawing setup","Trang tạo từ ảnh":"Page created from image","lên bàn làm việc":"to the workbench","Đang chuyển đổi…":"Converting…","Đang chép trang…":"Copying pages…","Ảnh gốc (đã sửa)":"Original image (edited)","ảnh chèn bị hỏng":"broken inserted image","Hoàn tác (Ctrl+Z)":"Undo (Ctrl+Z)","Khóa hoặc mở khóa":"Lock or unlock","Mỗi trang một tệp":"One file per page","Mở phiên làm việc":"Open work session","Nhân bản (Ctrl+D)":"Duplicate (Ctrl+D)","Theo khoảng trang":"By page range","Tách & lưu (.zip)":"Split & save (.zip)","Xem toàn màn hình":"Full screen view","Đưa lên trên cùng":"Bring to front","Độ phân giải quét":"Scan resolution","110 dpi (màn hình)":"110 dpi (screen)","Bấm đúp để đổi tên":"Double-click to rename","Bắt đầu phiên mới?":"Start a new session?","Chú thích vẽ thêm:":"Added annotations:","Không lưu được tệp":"Could not save the file","Không lưu, tạo mới":"Don't save, create new","Rất nét (tệp nặng)":"Very sharp (large file)","Số trong bong bóng":"Number in balloon","Thông tin tài liệu":"Document info","Tỉ lệ không hợp lệ":"Invalid scale","[không có lớp chữ]":"[no text layer]","Đang chuẩn bị OCR…":"Preparing OCR…","Đang đọc tệp Word…":"Reading Word file…","ảnh liên kết ngoài":"externally linked image","150 dpi (in thường)":"150 dpi (normal print)","Bấm để chọn trang ·":"Click to select page ·","Bằng kích thước ảnh":"Same as image size","Chọn tệp cần chuyển":"Choose files to convert","Danh sách đối tượng":"Object list","Không đọc được HTML":"Cannot read HTML","Mỗi trang một sheet":"One sheet per page","Ngôn ngữ trên trang":"Language on page","Số chữ số thập phân":"Number of decimals","Thay phiên hiện tại":"Replace current session","Xoay trang phải (R)":"Rotate page right (R)","Xoay trái (Shift+R)":"Rotate left (Shift+R)","[không nhận ra chữ]":"[no text recognized]","mỗi trang một slide":"one slide per page","Đang trích văn bản…":"Extracting text…","Đang đọc bảng tính…":"Reading spreadsheet…","Đưa xuống dưới cùng":"Send to back","(bật OCR để lấy chữ)":"(enable OCR to get text)","(trang không có chữ)":"(page has no text)","Chọn kiểu chuyển đổi":"Choose a conversion type","Chữ nghiêng (Ctrl+I)":"Italic (Ctrl+I)","Di chuột để đặt chữ,":"Move the mouse to place text,","Không chèn được ảnh:":"Could not insert image:","Không thay được ảnh:":"Could not replace image:","Lên một lớp (Ctrl+])":"Bring forward (Ctrl+])","Mở trên bàn làm việc":"Open on workbench","Sắp xếp theo tên tệp":"Sort by file name","Trang trước (PageUp)":"Previous page (PageUp)","Trang đang được chọn":"Currently selected page","Đối tượng trên trang":"Objects on page","đang đọc nét vector…":"reading vector strokes…","đường tròn hoặc cung":"circle or arc","Bỏ qua một chú thích:":"Skipped an annotation:","Chưa thiết lập bản vẽ":"Drawing not set up","Di chuột để đặt cung,":"Move the mouse to place the arc,","Lưu PDF tìm kiếm được":"Save searchable PDF","Lưu phiên rồi tạo mới":"Save session, then create new","Tỉ lệ (bản vẽ : thực)":"Scale (drawing : real)","gốc dưới vùng sửa/che":"original under edited/whited-out areas","tệp .html hoặc dán mã":".html file or paste code","Đã sao chép đối tượng":"Object copied","A4 (tự xoay ngang/dọc)":"A4 (auto landscape/portrait)","Không dựng được trang:":"Could not render page:","Sai mật khẩu, thử lại.":"Wrong password, try again.","Xem và chú thích trang":"View and annotate page","Xuống một lớp (Ctrl+[)":"Send backward (Ctrl+[)","Xóa đối tượng (Delete)":"Delete object (Delete)","chuẩn lưu trữ PDF/A-2b":"PDF/A-2b archival standard","cách nhau bởi dấu phẩy":"separated by commas","Đang nạp bộ nhận dạng…":"Loading recognizer…","Không còn gì để làm lại":"Nothing to redo","Vừa màn hình / 100% (0)":"Fit screen / 100% (0)","không tải được thư viện":"could not load library","Đang mở phiên làm việc…":"Opening work session…","Đang đóng gói tệp Word…":"Packaging Word file…","Đánh dấu chọn trang này":"Mark this page as selected","để tìm kiếm và bôi đen.":"to search and select.","Ẩn/hiện danh sách trang":"Show/hide page list","(chọn kèm cùng tệp HTML)":"(select together with the HTML file)",", gói trong một tệp .zip":", packed in one .zip file","Gộp tất cả vào một sheet":"Merge all into one sheet","Không còn gì để hoàn tác":"Nothing to undo","Nhập kích thước khổ giấy":"Enter paper size","Thả PDF hoặc ảnh vào đây":"Drop PDFs or images here","tài nguyên trên Internet":"Internet resources","Đang lưu phiên làm việc…":"Saving work session…","Đang tạo PDF có lớp chữ…":"Creating PDF with text layer…","Đang đọc nội dung trang…":"Reading page content…","Đang đọc tệp PowerPoint…":"Reading PowerPoint file…","Đã lưu thiết lập bản vẽ:":"Drawing setup saved:","Độ rộng so với cạnh ngắn":"Width relative to short edge","Chọn ít nhất một ngôn ngữ":"Select at least one language","Chữ gốc (đã xóa nội dung)":"Original text (content deleted)","Không dựng được slide nào":"No slides could be rendered","Theo kích thước trang PDF":"Same as PDF page size","Tệp không đúng loại. Cần:":"Wrong file type. Needed:","Tự chọn theo độ rộng bảng":"Auto by table width","Xem toàn màn hình (Enter)":"Full screen view (Enter)","Xoay trang trái (Shift+R)":"Rotate page left (Shift+R)","Đang đóng gói PowerPoint…":"Packaging PowerPoint…","Đã tạo phiên làm việc mới":"New work session created","Đóng dấu chìm (watermark)":"Watermark","Dán vào trang này (Ctrl+V)":"Paste on this page (Ctrl+V)","Không có ảnh nào dùng được":"No usable images","Đang nạp bộ nhận dạng chữ…":"Loading text recognizer…","Đã thêm trang trắng ở cuối":"Blank page added at the end","Bỏ số 0 thừa (12.50 → 12.5)":"Drop trailing zeros (12.50 → 12.5)","Chọn, di chuyển, đổi cỡ (V)":"Select, move, resize (V)","Giữ nguyên hình (ảnh trang)":"Keep appearance (page images)","Tệp không phải .pptx hợp lệ":"Not a valid .pptx file","Ẩn/hiện danh sách đối tượng":"Show/hide object list","Bấm vào chi tiết cần chỉ rồi":"Click the detail to point at, then","Không có trang nào để chuyển":"No pages to convert","Không khởi động được bộ OCR:":"Could not start OCR:","Không xóa được nội dung gốc:":"Could not remove original content:","Lên trên cùng (Ctrl+Shift+])":"Bring to front (Ctrl+Shift+])","Áp dụng cho tất cả các trang":"Apply to all pages","An toàn (ảnh trang + lớp chữ)":"Safe (page image + text layer)","Khổ trang bằng kích thước ảnh":"Page size = image size","Bỏ qua trang đã có sẵn lớp chữ":"Skip pages that already have a text layer","Chọn một kiểu chuyển đổi trước":"Choose a conversion type first","Xuống dưới cùng (Ctrl+Shift+[)":"Send to back (Ctrl+Shift+[)","Đang đọc chữ và ảnh của trang…":"Reading text and images on page…","· giữ Shift: đo theo đường xiên":"· hold Shift: measure along slant","<h1>Tiêu đề</h1><p>Nội dung…</p>":"<h1>Title</h1><p>Content…</p>","HTML (chọn kèm ảnh, CSS đi cùng)":"HTML (select with images, CSS)","Hình elip (giữ Shift: hình tròn)":"Ellipse (hold Shift: circle)","Không đọc được nội dung tệp Word":"Cannot read Word file content","Mũi tên (giữ Shift: bắt góc 45°)":"Arrow (hold Shift: snap 45°)","Thay ảnh khác, giữ nguyên vị trí":"Replace image, keep position","để đặt bong bóng · số tiếp theo:":"to place the balloon · next number:","Che trắng: phủ trắng một vùng (W)":"White-out: cover an area with white (W)","Chèn ảnh từ máy (hoặc dán Ctrl+V)":"Insert image from computer (or paste Ctrl+V)","Di chuột để đặt đường kích thước,":"Move the mouse to place the dimension line,","Không có dòng chữ nào trong khung":"No text lines in the box","trang đã có kết quả (sẽ dùng lại)":"pages already have results (will reuse)","Đã xóa trang · Ctrl+Z để hoàn tác":"Page deleted · Ctrl+Z to undo","Hiện (đang ẩn, sẽ không in ra PDF)":"Show (hidden, will not print to PDF)","Đặt vào khổ A4 (tự xoay ngang/dọc)":"Fit to A4 (auto landscape/portrait)","Khoảng trang (theo thứ tự trên bàn)":"Page range (in workbench order)","Nhập khoảng trang, ví dụ 1-3, 5, 8-":"Enter page range, e.g. 1-3, 5, 8-","Chép chữ của trang vào ghi chú slide":"Copy page text to slide notes","Đường thẳng (giữ Shift: bắt góc 45°)":"Line (hold Shift: snap 45°)","ảnh hỏng hoặc định dạng không hỗ trợ":"broken image or unsupported format","Hình chữ nhật (giữ Shift: hình vuông)":"Rectangle (hold Shift: square)","Tự nhận dạng chữ (OCR) cho trang scan":"Auto text recognition (OCR) for scanned pages","tệp nguồn, theo đúng thứ tự trên bàn.":"source files, in workbench order.","Nén mạnh (chuyển trang thành ảnh JPEG)":"Strong compression (pages to JPEG images)","trang dùng chữ có sẵn hoặc kết quả cũ)":"pages use existing text or earlier results)","Đổi chữ số thành số (1.234,5 → 1234.5)":"Convert numeric text to numbers (1.234,5 → 1234.5)","Đã chèn trang trắng sau trang chọn cuối":"Blank page inserted after the last selected page","Bút bôi vàng (H) · giữ Shift để kẻ thẳng":"Highlighter (H) · hold Shift for a straight line","Các đối tượng, trên cùng là lớp nằm trên":"Objects, topmost is the top layer","Mở phiên làm việc đã lưu (.plt) · Ctrl+O":"Open a saved work session (.plt) · Ctrl+O","Sao chép để dán sang trang khác (Ctrl+C)":"Copy to paste on another page (Ctrl+C)","Đã dừng. Các trang đã xong được giữ lại.":"Stopped. Finished pages were kept.","Thiết lập bản vẽ: khổ giấy, tỉ lệ, đơn vị":"Drawing setup: paper size, scale, units","biểu đồ/hình vẽ chưa hỗ trợ nên bị bỏ qua":"charts/drawings not supported yet, skipped","(kiểm tra thư mục lib nằm cạnh index.html)":"(check the lib folder next to index.html)","Bàn làm việc đang trống, chưa có gì để lưu":"Workbench is empty, nothing to save","trang (giữ dạng vector, chữ vẫn chọn được)":"pages (vector kept, text still selectable)","Đã bôi đen toàn bộ, bấm Ctrl+C để sao chép":"Everything selected, press Ctrl+C to copy",". Kích thước đo = độ dài trên giấy × tỉ lệ.":". Measured size = length on paper × scale.","Chọn một mục bên trái, rồi kéo thả tệp vào.":"Pick an item on the left, then drop files in.","Không tìm thấy chữ. Có thể đây là bản scan.":"No text found. This may be a scan.","ảnh định dạng EMF/WMF hoặc liên kết ngoài (":"EMF/WMF images or external links (","3 điểm thẳng hàng, không tạo được đường tròn":"3 collinear points, cannot make a circle","Khóa (không chọn, không kéo được trên trang)":"Lock (cannot select or drag on page)","Tệp được mã hóa: trang sẽ xuất dưới dạng ảnh":"Encrypted file: pages will be exported as images","· trang không có nét vector, chọn điểm tự do":"· page has no vector strokes, pick points freely","<> là giá trị đo. Ví dụ: 2x <>  hoặc  <> ±0.1":"<> is the measured value. E.g.: 2x <>  or  <> ±0.1","Kèm lớp chữ ẩn (tìm kiếm, bôi đen, copy được)":"With hidden text layer (searchable, selectable, copyable)","trang không có chữ nên được đặt dưới dạng ảnh":"pages have no text so were placed as images","Bắt đầu phiên làm việc mới (bàn làm việc trống)":"Start a new work session (empty workbench)","trang. Bàn làm việc hiện đang có tài liệu khác.":"pages. The workbench currently has other documents.","Đã sao chép. Mở trang khác rồi bấm Dán (Ctrl+V)":"Copied. Open another page and press Paste (Ctrl+V)","Kết quả nhận dạng sẽ hiện ở đây, từng trang một.":"Recognition results will appear here, page by page.","trang) sẽ được dọn trống. Phiên này đã được lưu.":"pages) will be cleared. This session has been saved.","” không phải tệp phiên làm việc của MrT PDFlover":"” is not a MrT PDFlover work session file","Chọn tệp .html (có thể chọn kèm ảnh, CSS đi cùng)":"Choose an .html file (you can include images, CSS)","Đã xóa nét gốc · xóa mục này ở danh sách để khôi phục":"Original stroke deleted · delete this item in the list to restore","(nét vẽ sẽ sáng cam), hoặc chọn 3 điểm trên đường tròn":"(strokes light up orange), or pick 3 points on the circle","Xóa hẳn chữ/ảnh gốc nằm dưới vùng đã sửa hoặc che trắng":"Permanently remove original text/images under edited or whited-out areas","gốc · xóa tiếp mục này ở danh sách để khôi phục bản gốc":"original · delete this item in the list to restore the original","Lưu phiên làm việc thành tệp .plt để mở lại sau · Ctrl+S":"Save the work session as a .plt file to reopen later · Ctrl+S","Đối tượng đang khóa. Mở khóa ở danh sách bên phải để xóa":"Object is locked. Unlock it in the list on the right to delete","để bạn thử. Khi bạn thêm tệp của mình, tệp mẫu sẽ tự gỡ.":"for you to try. When you add your own files, the samples are removed.","đoạn chỉ được che phủ (phông chữ thiếu thông tin độ rộng)":"runs were only covered (font lacks width info)",". Nếu cần nộp hồ sơ chính thức, có thể kiểm lại bằng veraPDF.":". For official submissions, verify with veraPDF.","Góc: chọn đỉnh, điểm trên cạnh 1, điểm trên cạnh 2 rồi đặt cung":"Angle: pick the vertex, a point on edge 1, a point on edge 2, then place the arc","Bán kính: bấm vào đường tròn/cung (hoặc chọn 3 điểm) rồi đặt chữ":"Radius: click a circle/arc (or pick 3 points), then place the text","Các thiết lập này áp dụng cho mọi tệp PDF xuất ra (cả khi tách).":"These settings apply to every exported PDF (including splits).","Đường kính: bấm vào đường tròn/cung (hoặc chọn 3 điểm) rồi đặt chữ":"Diameter: click a circle/arc (or pick 3 points), then place the text","Mỗi trang thành một ảnh. Nhiều trang sẽ được gói trong một tệp .zip.":"Each page becomes an image. Multiple pages are packed in one .zip file.","Nhận dạng ngay trên máy, không cần mạng, tệp không rời máy. Tạo được":"Recognition runs on this computer, no network needed, files never leave it. Can create","Chỉ nhận tệp PDF, ảnh (JPG, PNG, WebP, GIF…) hoặc phiên làm việc .plt":"Only PDF, images (JPG, PNG, WebP, GIF…) or .plt work sessions are accepted","Chưa có đối tượng nào. Chọn một công cụ ở thanh trên rồi vẽ lên trang.":"No objects yet. Pick a tool on the top bar and draw on the page.","PDF giữ nguyên hình trang, thêm lớp chữ vô hình để tìm kiếm và bôi đen":"PDF keeps the page appearance, adds an invisible text layer for search and selection","Chạy hoàn toàn trên máy này, không cần mạng. Tệp không rời khỏi máy bạn.":"Runs entirely on this computer, no network needed. Files never leave your machine.","Giảm dung lượng đáng kể với bản scan. Văn bản sẽ không còn chọn/tìm được.":"Greatly reduces size for scans. Text will no longer be selectable/searchable.","Bong bóng đánh số (B): bấm vào chi tiết rồi kéo ra để đặt. Số tự tăng từ 1":"Numbered balloon (B): click the detail, then drag out to place. Numbers start at 1","(đường, khung, hình tròn…) của PDF để sửa · kéo khung để gộp nhiều dòng chữ":"(lines, frames, circles…) of the PDF to edit · drag a box to merge several text lines","Sau khi mở, bản xuất ra sẽ không còn mật khẩu (trang được chuyển thành ảnh).":"After opening, the export will have no password (pages are converted to images).","Văn bản trích ra sẽ hiện ở đây. Bản scan (ảnh) không có lớp chữ nên sẽ trống.":"Extracted text will appear here. Scans (images) have no text layer, so it will be empty.","+bấm chọn một dải · kéo thả để đổi vị trí (kéo trang đã chọn sẽ kéo cả nhóm) ·":"+click selects a range · drag to reorder (dragging a selected page moves the whole group) ·","Mọi chuyển đổi chạy ngay trên máy này, không cần mạng và không gửi tệp đi đâu.":"All conversions run on this computer, no network needed, files are not sent anywhere.","Hình trang được giữ nguyên, chữ vẫn tìm kiếm được. Tệp có thể nặng hơn bản gốc.":"Page appearance is kept, text stays searchable. The file may be larger than the original.","Trang này không có chữ/ảnh dạng PDF để sửa (bản scan: dùng OCR, hoặc Che trắng + Ô chữ)":"This page has no PDF text/images to edit (scan: use OCR, or White-out + Text box)","trang) có thay đổi chưa lưu. Nếu không lưu, các thay đổi, chú thích và kích thước sẽ mất.":"pages) have unsaved changes. If not saved, changes, annotations and dimensions will be lost.","ảnh không hiển thị được (thường là định dạng EMF/WMF của Office; hãy chèn lại dưới dạng PNG/JPG)":"images could not be displayed (usually Office EMF/WMF; re-insert as PNG/JPG)","Ghép nhiều ảnh thành một tệp PDF, mỗi ảnh một trang. Ảnh chụp điện thoại được tự xoay đúng chiều.":"Combine many images into one PDF, one image per page. Phone photos are auto-rotated upright.","Bắt điểm theo nét vector của PDF: điểm cuối, trung điểm, tâm, giao điểm, trên nét. Giữ Alt để tạm tắt":"Snap to the PDF's vector strokes: endpoint, midpoint, center, intersection, on stroke. Hold Alt to disable temporarily","Trang này không có chữ hoặc ảnh dạng PDF để sửa (có thể là bản scan: dùng OCR hoặc Che trắng + Ô chữ)":"This page has no PDF text or images to edit (may be a scan: use OCR or White-out + Text box)","Giữ nguyên nội dung gốc. Chỉ đạt chuẩn nếu PDF gốc đã nhúng đủ font; nếu không chắc, dùng chế độ an toàn.":"Keeps the original content. Compliant only if the original PDF embeds all fonts; if unsure, use safe mode.","Kích thước dài (D): chọn 2 điểm rồi đặt đường kích thước. Tự nhận ngang/dọc, giữ Shift để đo theo đường xiên":"Linear dimension (D): pick 2 points, then place the dimension line. Auto horizontal/vertical, hold Shift to measure along a slant","Mỗi trang PDF thành một slide, khung slide theo tỉ lệ trang. Chữ của trang được chép vào phần ghi chú (notes).":"Each PDF page becomes a slide, slide frame matches the page ratio. Page text is copied into the notes.","Trên cùng danh sách = lớp nằm trên. Kéo thả để đổi thứ tự, bấm đúp tên để đổi tên. Đối tượng ẩn sẽ không in ra PDF.":"Top of the list = top layer. Drag to reorder, double-click a name to rename. Hidden objects are not printed to PDF.","Gộp nhiều tệp, kéo thả để sắp xếp trang, xoay, xóa, tách, đánh số trang, đóng dấu chìm, nén, xuất ảnh hoặc trích văn bản.":"Merge files, drag to reorder pages, rotate, delete, split, number pages, watermark, compress, export images or extract text.","Bảng tính được chia trang theo hàng, không cắt ngang một dòng. Giữ số liệu và định dạng số; màu ô và biểu đồ không được giữ.":"The spreadsheet is paginated by rows without cutting a row. Values and number formats are kept; cell colors and charts are not.","Nhận dạng cột theo khoảng trắng giữa các chữ, mỗi dòng chữ thành một hàng. Hợp nhất với bảng kê, báo giá, BOM xuất từ phần mềm.":"Columns are detected from gaps between words, each text line becomes a row. Suited to lists, quotes and BOMs exported from software.","Mỗi slide thành một trang PDF đúng tỉ lệ khung. Hiệu ứng chuyển động không được giữ. Tệp .ppt đời cũ cần lưu lại thành .pptx trước.":"Each slide becomes a PDF page at the slide ratio. Animations are not kept. Old .ppt files must be re-saved as .pptx first.","Sửa nội dung có sẵn của PDF (E): bấm vào dòng chữ để sửa chữ, bấm vào ảnh để di chuyển/thay/xóa. Kéo khung để gộp nhiều dòng thành một đoạn":"Edit existing PDF content (E): click a text line to edit text, click an image to move/replace/delete. Drag a box to merge several lines into one paragraph","Dựng lại trang Word như khi mở trên máy, rồi xuất PDF. Chữ hiển thị bằng font có trên máy này. Tệp .doc đời cũ cần lưu lại thành .docx trước.":"Re-renders the Word pages as on the computer, then exports PDF. Text uses fonts available on this computer. Old .doc files must be re-saved as .docx first.","Chế độ “sửa được” dựng lại đoạn văn, tiêu đề, chữ đậm và căn giữa để bạn sửa trong Word. Chế độ “giữ nguyên hình” đặt mỗi trang thành một ảnh.":"“Editable” mode rebuilds paragraphs, headings, bold and centering for editing in Word. “Keep appearance” mode turns each page into an image.","Lăn chuột: phóng to/thu nhỏ · Kéo vùng trống hoặc giữ Space: di chuyển · Bấm đúp ô chữ để sửa · V T P H W: đổi công cụ · Ctrl+Z / Ctrl+Y · Esc: thoát":"Mouse wheel: zoom · Drag empty area or hold Space: pan · Double-click a text box to edit · V T P H W: switch tool · Ctrl+Z / Ctrl+Y · Esc: exit","Tạo tệp theo chuẩn lưu trữ PDF/A-2b: nhúng hồ sơ màu sRGB, siêu dữ liệu XMP và font. Chế độ “an toàn” dựng lại trang thành ảnh kèm lớp chữ ẩn nên luôn đạt chuẩn.":"Creates a PDF/A-2b archival file: embeds the sRGB color profile, XMP metadata and fonts. “Safe” mode re-renders pages as images with a hidden text layer, so it always complies.","Chuyển trang HTML thành PDF khổ A4. Nếu trang dùng ảnh hoặc CSS ở tệp riêng (ví dụ logo.png, style.css), hãy chọn hoặc kéo thả chúng cùng lúc với tệp HTML. Script trong trang không được chạy, tài nguyên trên Internet bị bỏ qua.":"Converts an HTML page to A4 PDF. If the page uses images or CSS in separate files (e.g. logo.png, style.css), select or drop them together with the HTML file. Scripts in the page are not run; Internet resources are ignored.","Trang":"Page","trang":"pages","Xoay":"Rotate","Ngang":"Landscape","ngang":"landscape","tr.":"p.","Elip":"Ellipse","Excel sang PDF":"Excel to PDF","HTML sang PDF":"HTML to PDF","PDF sang Excel":"PDF to Excel","PDF sang PDF/A":"PDF to PDF/A","PDF sang PowerPoint":"PDF to PowerPoint","PDF sang Word":"PDF to Word","PowerPoint sang PDF":"PowerPoint to PDF","Word sang PDF":"Word to PDF","Trang 1":"Page 1","Trang 1/12":"Page 1/12","xoay ·":"rotate ·","Trang tính “":"Sheet “","Ngôn ngữ":"Language","giây":"s","Trang sau (PageDown)":"Next page (PageDown)","Trang sau":"Next page","Chọn ngôn ngữ giao diện":"Choose interface language","Thả các tệp":"Drop","Thả tệp":"Drop","Gỡ":"Remove","Dùng các trang trên bàn làm việc":"Use the workbench pages","nét gốc":"original stroke","chữ gốc":"original text","ảnh gốc":"original image","Thêm":"Add","Thay đổi trang":"Change pages","đối tượng":"objects","Xóa nội dung gốc":"Delete original content","Hiện":"Show","Đổi tên":"Rename","Sửa chữ":"Edit text","Sửa":"Edit","Đổi lớp đối tượng":"Reorder objects","Đổi thứ tự trang":"Reorder pages","Thao tác":"Action","thao tác":"actions","Lịch sử thao tác":"Action history","● Trạng thái hiện tại":"● Current state","Đang sao chép trang…":"Copying pages…","mở trang khác hoặc phiên khác rồi bấm Dán (Ctrl+V)":"open another page or session, then press Paste (Ctrl+V)","Chưa sao chép trang nào":"No pages copied yet","Đang dán trang…":"Pasting pages…","Sao chép ·":"Copy ·","Đã dán":"Pasted","· Ctrl+Z để hoàn tác":"· Ctrl+Z to undo","Đã nhân bản":"Duplicated","Đã chèn trang trắng":"Blank page inserted","Dán sau trang này":"Paste after this page","Dán trước trang này":"Paste before this page","Chèn trang trắng phía sau":"Insert blank page after","Chọn tất cả trang":"Select all pages","Đã chọn":"Selected","Phiên làm việc MrT PDFlover":"MrT PDFlover work session","Lưu đè vào":"Overwrite","Ctrl+Shift+S: lưu thành tệp khác":"Ctrl+Shift+S: save as another file","Lưu phiên làm việc thành tệp .plt để mở lại sau (Ctrl+S)":"Save the work session as a .plt file to reopen later (Ctrl+S)","Không có quyền ghi vào tệp":"No permission to write the file","Đã lưu đè":"Overwrote","Không ghi đè được":"Could not overwrite",", hãy chọn nơi lưu":", please choose where to save","Không lưu được:":"Could not save:","· lần sau Ctrl+S sẽ lưu đè tệp này":"· next time Ctrl+S overwrites this file","Đã hoàn tác:":"Undid:","Đã làm lại:":"Redid:","Hoàn tác:":"Undo:","Làm lại:":"Redo:"};
 const LANG = { cur:'vi', orig:new WeakMap(), attrs:new WeakMap(), busy:false, re:null };
 const VI_CH = /[À-ÖØ-öø-ỹĐđ]|(?<![\w.-])(?:Elip|[Xx]oay|tr\.|[Tt]rang|[Nn]gang|sang)(?![\w-])/;
 const NO_I18N = 'script,style,svg,textarea,[contenteditable],[data-noi18n],.nm,.fitem span,#v-src,.vl-name,.result b';
@@ -3502,38 +3548,41 @@ function sessionName(){
   const base = $('#out-name').value.trim() || ([...S.sources.values()].find(s => !s.temp && !s.sample && s.kind !== 'blank') ? outBase() : 'phien-lam-viec');
   return baseName(base) + '_' + d.getFullYear() + z(d.getMonth()+1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + '.plt';
 }
+async function buildSessionBlob(onp, level){
+  const zip = new JSZip(), srcs = [], assets = new Map();
+  for(const s of S.sources.values()){
+    if(s.temp) continue;
+    const m = { id:s.id, name:s.name, kind:s.kind, sample:!!s.sample };
+    if(s.kind === 'pdf'){ m.file = 'sources/' + s.id + '.pdf'; zip.file(m.file, s.bytes, { compression:'STORE' }); }
+    else if(s.kind === 'image'){ m.mime = s.mime || 'image/png'; m.file = 'sources/' + s.id + '.' + (m.mime.split('/')[1] || 'img').replace('jpeg', 'jpg'); zip.file(m.file, s.bytes, { compression:'STORE' }); }
+    srcs.push(m);
+  }
+  const assetRef = src => {
+    if(!assets.has(src)){
+      const mime = src.slice(5, src.indexOf(';')) || 'image/png', path = 'assets/img' + (assets.size + 1) + '.' + (mime.split('/')[1] || 'img').replace('jpeg', 'jpg');
+      zip.file(path, src.slice(src.indexOf(',') + 1), { base64:true, compression:'STORE' });
+      assets.set(src, { path, mime });
+    }
+    return 'asset:' + assets.get(src).path;
+  };
+  const pages = S.pages.map(p => ({ src:p.src, index:p.index, rot:p.rot, sel:!!p.sel, dwg:p.dwg || undefined,
+    ann:(p.ann || []).map(a => a.type === 'image' ? { ...a, src:assetRef(a.src) } : a) }));
+  const ocr = {}; for(const [k, v] of OCR){ const s = S.sources.get(k.split(':')[0]); if(s && !s.temp) ocr[k] = v; }
+  const settings = {}; SETTING_IDS.forEach(id => { const el = $('#' + id); if(el) settings[id] = el.type === 'checkbox' ? el.checked : el.value; });
+  const manifest = { app:'MrT PDFlover', format:'mrt-pdflover-session', version:1, saved:new Date().toISOString(),
+    sources:srcs, pages, ocr, settings, assets:[...assets.values()] };
+  zip.file('manifest.json', JSON.stringify(manifest));
+  return zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:level || 6 } }, onp || undefined);
+}
 async function saveSession(saveAs){
   if(S.busy) return false;
   commitText();
   if(!S.pages.length){ toast('Bàn làm việc đang trống, chưa có gì để lưu'); return false; }
   let saved = false;
   await guard('Đang lưu phiên làm việc…', async () => {
-    const zip = new JSZip(), srcs = [], assets = new Map();
-    for(const s of S.sources.values()){
-      if(s.temp) continue;
-      const m = { id:s.id, name:s.name, kind:s.kind, sample:!!s.sample };
-      if(s.kind === 'pdf'){ m.file = 'sources/' + s.id + '.pdf'; zip.file(m.file, s.bytes, { compression:'STORE' }); }
-      else if(s.kind === 'image'){ m.mime = s.mime || 'image/png'; m.file = 'sources/' + s.id + '.' + (m.mime.split('/')[1] || 'img').replace('jpeg', 'jpg'); zip.file(m.file, s.bytes, { compression:'STORE' }); }
-      srcs.push(m);
-    }
-    const assetRef = src => {
-      if(!assets.has(src)){
-        const mime = src.slice(5, src.indexOf(';')) || 'image/png', path = 'assets/img' + (assets.size + 1) + '.' + (mime.split('/')[1] || 'img').replace('jpeg', 'jpg');
-        zip.file(path, src.slice(src.indexOf(',') + 1), { base64:true, compression:'STORE' });
-        assets.set(src, { path, mime });
-      }
-      return 'asset:' + assets.get(src).path;
-    };
-    const pages = S.pages.map(p => ({ src:p.src, index:p.index, rot:p.rot, sel:!!p.sel, dwg:p.dwg || undefined,
-      ann:(p.ann || []).map(a => a.type === 'image' ? { ...a, src:assetRef(a.src) } : a) }));
-    const ocr = {}; for(const [k, v] of OCR){ const s = S.sources.get(k.split(':')[0]); if(s && !s.temp) ocr[k] = v; }
-    const settings = {}; SETTING_IDS.forEach(id => { const el = $('#' + id); if(el) settings[id] = el.type === 'checkbox' ? el.checked : el.value; });
-    const manifest = { app:'MrT PDFlover', format:'mrt-pdflover-session', version:1, saved:new Date().toISOString(),
-      sources:srcs, pages, ocr, settings, assets:[...assets.values()] };
-    zip.file('manifest.json', JSON.stringify(manifest));
-    const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } }, m => prog(m.percent / 100, 'Đang đóng gói… ' + Math.round(m.percent) + '%'));
+    const blob = await buildSessionBlob(m => prog(m.percent / 100, 'Đang đóng gói… ' + Math.round(m.percent) + '%'));
     const name = sessionName();
-    if(await storeSession(name, blob, saveAs)){ S.dirty = false; refreshDirty(); saved = true; }
+    if(await storeSession(name, blob, saveAs)){ S.dirty = false; refreshDirty(); saved = true; draftClear(); }
   });
   return saved;
 }
@@ -3635,7 +3684,7 @@ async function newSession(){
   }
   if(!$('#viewer').hidden) closeViewer();
   for(const s of [...S.sources.values()]) removeSource(s.id, true);
-  S.pages = []; S.undo = []; S.redo = []; OCR.clear(); VEC.clear(); ED.clip = null; S.dirty = false; S.file = null; refreshFileChip();
+  S.pages = []; S.undo = []; S.redo = []; OCR.clear(); VEC.clear(); ED.clip = null; S.dirty = false; S.file = null; refreshFileChip(); draftClear();
   resetSettings(); setScope('all', true);
   render(); refreshDirty(); toast('Đã tạo phiên làm việc mới');
 }
@@ -3650,6 +3699,366 @@ document.addEventListener('keydown', e => {
   else if(mod && k === 'o'){ e.preventDefault(); e.stopPropagation(); pickSessionToOpen(); }
 }, true);
 window.addEventListener('beforeunload', e => { if(S.dirty && S.pages.length){ e.preventDefault(); e.returnValue = ''; } });
+
+/* =====================================================================
+   v2.2 — FIND TEXT · SELECT/COPY TEXT · PRINT · AUTOSAVE DRAFT
+   ===================================================================== */
+const TXT = new Map();   // page text cache: key -> items [{s,x,y,w,h,...}] in visual pt
+async function pageTextItems(e){
+  const s = S.sources.get(e.src); if(!s) return [];
+  const k = okey(e) + (OCR.has(okey(e)) ? ':o' : '');
+  if(TXT.has(k)) return TXT.get(k);
+  let items = [];
+  try{ const r = await pageItems(e, false); items = ((r && r.items) || []).filter(i => i.s && i.s.trim()); }catch(x){}
+  if(TXT.size > 500) TXT.clear();
+  TXT.set(k, items); return items;
+}
+function groupLines(items){
+  const arr = items.slice().sort((a, b) => (a.y + a.h*0.8) - (b.y + b.h*0.8) || a.x - b.x), lines = [];
+  for(const it of arr){
+    const base = it.y + it.h*0.8; let L = null;
+    for(let j = lines.length - 1; j >= Math.max(0, lines.length - 3); j--){ const c = lines[j]; if(Math.abs(c.base - base) < Math.min(c.h, it.h)*0.4){ L = c; break; } }
+    if(!L){ L = { base, h:it.h, its:[] }; lines.push(L); }
+    L.its.push(it);
+  }
+  lines.forEach(L => L.its.sort((a, b) => a.x - b.x));
+  return lines;
+}
+function lineText(L){
+  let t = ''; const segs = [];
+  L.its.forEach((it, k) => {
+    const p = L.its[k - 1];
+    if(p && it.x - (p.x + p.w) > it.h*0.15 && !/\s$/.test(t) && !/^\s/.test(it.s)) t += ' ';
+    segs.push({ a:t.length, b:t.length + it.s.length, it }); t += it.s;
+  });
+  return { t, segs };
+}
+
+/* ---------- find ---------- */
+const FIND = { res:[], cur:-1, tok:0, noText:0, scan:null, reveal:false, timer:null };
+function foldText(t, fold, cs){
+  let s = ''; const map = [];
+  for(let i = 0; i < t.length; i++){
+    let c = t[i];
+    if(fold){
+      if(/[̀-ͯ]/.test(c)) continue;
+      if(c === 'đ') c = 'd'; else if(c === 'Đ') c = 'D'; else c = c.normalize('NFD').charAt(0) || c;
+    }
+    if(!cs) c = c.toLowerCase();
+    s += c; for(let j = 0; j < c.length; j++) map.push(i);
+  }
+  return { s, map };
+}
+let MCTX = null;
+function measureSub(it, i, j){
+  try{
+    if(!MCTX) MCTX = document.createElement('canvas').getContext('2d');
+    MCTX.font = (it.italic ? 'italic ' : '') + (it.bold ? 'bold ' : '') + it.h + 'px ' + (it.serif ? 'serif' : 'sans-serif');
+    const full = MCTX.measureText(it.s).width; if(!full) return null;
+    return [MCTX.measureText(it.s.slice(0, i)).width / full, MCTX.measureText(it.s.slice(0, j)).width / full];
+  }catch(e){ return null; }
+}
+function matchPage(items, q){
+  const cs = $('#vf-case').getAttribute('aria-pressed') === 'true', fold = $('#vf-fold').getAttribute('aria-pressed') === 'true', ww = $('#vf-ww').getAttribute('aria-pressed') === 'true';
+  const nq = foldText(q.trim(), fold, cs).s; if(!nq) return [];
+  const out = [], isW = ch => !!ch && /[\p{L}\p{N}_]/u.test(ch);
+  for(const L of groupLines(items)){
+    const { t, segs } = lineText(L), n = foldText(t, fold, cs);
+    let from = 0;
+    for(;;){
+      const i = n.s.indexOf(nq, from); if(i < 0) break;
+      from = i + Math.max(1, nq.length);
+      if(ww && (isW(n.s[i - 1]) || isW(n.s[i + nq.length]))) continue;
+      const a = n.map[i], b = n.map[i + nq.length - 1] + 1, rects = [];
+      for(const sg of segs){
+        const lo = Math.max(a, sg.a), hi = Math.min(b, sg.b); if(hi <= lo) continue;
+        const it = sg.it, len = sg.b - sg.a || 1, c0 = measureSub(it, lo - sg.a, hi - sg.a);
+        rects.push(c0 ? { x:it.x + it.w*c0[0], y:it.y, w:Math.max(1, it.w*(c0[1] - c0[0])), h:it.h } : { x:it.x + it.w*(lo - sg.a)/len, y:it.y, w:Math.max(1, it.w*(hi - lo)/len), h:it.h });
+      }
+      if(rects.length) out.push({ rects });
+    }
+  }
+  return out;
+}
+function findStatus(){
+  const el = $('#vf-cnt'), n = FIND.res.length;
+  let t = '', title = '';
+  if(FIND.scan) t = 'Đang tìm… ' + FIND.scan;
+  else if(!$('#vf-in').value.trim()) t = '';
+  else if(!n) t = FIND.noText ? 'Không có · ' + FIND.noText + ' trang chưa có chữ' : 'Không có kết quả';
+  else t = (FIND.cur + 1) + ' / ' + n;
+  if(FIND.noText && n) title = FIND.noText + ' trang chưa có chữ (bản scan?): chạy OCR để tìm được.';
+  el.textContent = t; el.title = title;
+  $('#vf-prev').disabled = $('#vf-next').disabled = !n;
+}
+async function runFind(){
+  const tok = ++FIND.tok, q = $('#vf-in').value;
+  FIND.res = []; FIND.cur = -1; FIND.noText = 0; FIND.scan = null;
+  if(!q.trim()){ findStatus(); findDraw(); return; }
+  const pages = S.pages.slice();
+  for(let i = 0; i < pages.length; i++){
+    if(tok !== FIND.tok) return;
+    if(i % 6 === 0){ FIND.scan = (i + 1) + '/' + pages.length; findStatus(); }
+    const e = pages[i], items = await pageTextItems(e);
+    if(tok !== FIND.tok) return;
+    if(!items.length) FIND.noText++;
+    else for(const m of matchPage(items, q)) FIND.res.push({ uid:e.uid, ...m });
+  }
+  FIND.scan = null;
+  if(FIND.res.length){
+    let k = FIND.res.findIndex(r => S.pages.findIndex(p => p.uid === r.uid) >= V.idx); if(k < 0) k = 0;
+    gotoMatch(k);
+  } else { findStatus(); findDraw(); }
+}
+function gotoMatch(i){
+  const n = FIND.res.length; if(!n) return;
+  FIND.cur = ((i % n) + n) % n; FIND.reveal = true;
+  const r = FIND.res[FIND.cur], idx = S.pages.findIndex(p => p.uid === r.uid); if(idx < 0) return;
+  findStatus();
+  if(idx !== V.idx) viewerGo(idx); else findDraw();
+}
+function findDraw(){
+  const svg = $('#v-svg-find'); if(!svg) return;
+  const e = curPage();
+  if(!e || !V.W || $('#v-find').hidden || !FIND.res.length){ svg.innerHTML = ''; return; }
+  svg.setAttribute('viewBox', '0 0 ' + f2(V.W) + ' ' + f2(V.H));
+  let h = '';
+  FIND.res.forEach((r, i) => {
+    if(r.uid !== e.uid) return; const on = i === FIND.cur;
+    for(const q of r.rects) h += '<rect x="' + f2(q.x - 1) + '" y="' + f2(q.y) + '" width="' + f2(q.w + 2) + '" height="' + f2(q.h) + '" rx="1.5" fill="' + (on ? '#ff8a00' : '#ffd34d') + '" fill-opacity="' + (on ? 0.55 : 0.5) + '"' + (on ? ' stroke="#e86a00" stroke-width="1" data-cur="1"' : '') + '/>';
+  });
+  svg.innerHTML = h;
+  if(FIND.reveal){ FIND.reveal = false; const el = svg.querySelector('[data-cur]'); if(el) el.scrollIntoView({ block:'center', inline:'center' }); }
+}
+function openFind(){
+  if($('#viewer').hidden) return;
+  const bar = $('#v-find'), inp = $('#vf-in'); bar.hidden = false; $('#v-findbtn').setAttribute('aria-pressed', 'true');
+  const sel = window.getSelection && getSelection().toString().trim();
+  if(sel && sel.length < 80 && !/\n/.test(sel)) inp.value = sel;
+  inp.focus(); inp.select();
+  if(inp.value.trim()) runFind(); else findStatus();
+}
+function closeFind(){
+  FIND.tok++; $('#v-find').hidden = true; $('#v-findbtn').setAttribute('aria-pressed', 'false'); FIND.scan = null;
+  const svg = $('#v-svg-find'); if(svg) svg.innerHTML = '';
+}
+$('#vf-in').addEventListener('input', () => { clearTimeout(FIND.timer); FIND.timer = setTimeout(runFind, 220); });
+$('#vf-in').addEventListener('keydown', ev => {
+  ev.stopPropagation();
+  if(ev.key === 'Enter'){ ev.preventDefault(); clearTimeout(FIND.timer); if(FIND.res.length && !FIND.scan) gotoMatch(FIND.cur + (ev.shiftKey ? -1 : 1)); else runFind(); }
+  else if(ev.key === 'Escape'){ ev.preventDefault(); closeFind(); }
+  else if(ev.key === 'F3'){ ev.preventDefault(); gotoMatch(FIND.cur + (ev.shiftKey ? -1 : 1)); }
+});
+$('#vf-prev').onclick = () => gotoMatch(FIND.cur - 1);
+$('#vf-next').onclick = () => gotoMatch(FIND.cur + 1);
+$('#vf-x').onclick = closeFind;
+['#vf-case', '#vf-fold', '#vf-ww'].forEach(id => $(id).onclick = e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); runFind(); $('#vf-in').focus(); });
+$('#v-findbtn').onclick = () => { if($('#v-find').hidden) openFind(); else closeFind(); };
+
+/* ---------- select / copy text ---------- */
+const VT = { key:'', tok:0, ctx:null, warned:'' };
+function vtSync(){
+  const box = $('#v-text'); if(!box) return;
+  const e = curPage(), on = ED.tool === 'seltext' && !$('#viewer').hidden && e && V.W;
+  if(!on){ if(!box.hidden){ box.hidden = true; box.replaceChildren(); VT.key = ''; VT.tok++; } return; }
+  box.hidden = false;
+  box.style.width = V.W + 'px'; box.style.height = V.H + 'px'; box.style.transform = 'scale(' + V.scale + ')';
+  const key = e.uid + ':' + okey(e) + ':' + f2(V.W) + 'x' + f2(V.H) + (OCR.has(okey(e)) ? ':o' : '');
+  if(VT.key === key) return;
+  VT.key = key; const tok = ++VT.tok; box.replaceChildren();
+  pageTextItems(e).then(items => {
+    if(tok !== VT.tok) return;
+    if(!items.length){ if(VT.warned !== key){ VT.warned = key; toast('Trang này chưa có chữ (có thể là bản scan). Dùng OCR rồi chọn lại.'); } return; }
+    if(!VT.ctx) VT.ctx = document.createElement('canvas').getContext('2d');
+    const ctx = VT.ctx, frag = document.createDocumentFragment(); let ln = 0;
+    for(const L of groupLines(items)){
+      for(const it of L.its){
+        const sp = document.createElement('span'), fam = it.serif ? 'serif' : 'sans-serif', fnt = (it.italic ? 'italic ' : '') + (it.bold ? 'bold ' : '') + it.h + 'px ' + fam;
+        ctx.font = fnt; const w0 = ctx.measureText(it.s).width || 1, k = Math.max(0.2, Math.min(5, it.w / w0));
+        sp.textContent = it.s; sp._it = it; sp._ln = ln;
+        sp.style.cssText = 'left:' + f2(it.x) + 'px;top:' + f2(it.y) + 'px;font:' + fnt + ';line-height:' + f2(it.h) + 'px;transform:scaleX(' + k.toFixed(3) + ')';
+        frag.appendChild(sp);
+      }
+      ln++;
+    }
+    box.appendChild(frag);
+  });
+}
+$('#v-text').addEventListener('pointerdown', ev => { ev.stopPropagation(); V.sideFocus = false; $('#v-side').classList.remove('focus'); });
+document.addEventListener('copy', ev => {
+  if(ED.tool !== 'seltext' || $('#viewer').hidden) return;
+  const sel = getSelection(); if(!sel || sel.isCollapsed || !sel.rangeCount) return;
+  const r = sel.getRangeAt(0), box = $('#v-text'); if(!box.contains(r.commonAncestorContainer)) return;
+  let out = '', prev = null;
+  for(const sp of box.children){
+    if(!r.intersectsNode(sp)) continue;
+    const tn = sp.firstChild; if(!tn) continue;
+    let a = 0, b = tn.length; if(tn === r.startContainer) a = r.startOffset; if(tn === r.endContainer) b = r.endOffset;
+    const part = tn.data.slice(a, b); if(!part) continue;
+    if(prev){
+      if(prev._ln !== sp._ln) out += '\n';
+      else if(sp._it.x - (prev._it.x + prev._it.w) > sp._it.h*0.15 && !/\s$/.test(out) && !/^\s/.test(part)) out += ' ';
+    }
+    out += part; prev = sp;
+  }
+  if(!out) return;
+  ev.clipboardData.setData('text/plain', out); ev.preventDefault(); toast('Đã sao chép chữ');
+});
+function vKey(e){
+  const k = e.key;
+  if(k === 'Escape' && !$('#v-find').hidden){ e.preventDefault(); closeFind(); return true; }
+  if(k === 'F3'){ e.preventDefault(); if($('#v-find').hidden) openFind(); else gotoMatch(FIND.cur + (e.shiftKey ? -1 : 1)); return true; }
+  return false;
+}
+
+/* ---------- print ---------- */
+const anyModal = () => ['#pw-modal', '#plt-modal', '#ask-modal', '#print-modal'].some(s => { const m = $(s); return m && !m.hidden; });
+function parsePageRange(txt, N){
+  const set = new Set();
+  for(const t of txt.split(/[,;]+/).map(x => x.trim()).filter(Boolean)){
+    const m = t.match(/^(\d*)\s*-\s*(\d*)$/) || t.match(/^(\d+)$/);
+    if(!m) throw new Error('Khoảng “' + t + '” không hợp lệ');
+    const a = m[2] === undefined ? +m[1] : (m[1] ? +m[1] : 1), b = m[2] === undefined ? +m[1] : (m[2] ? +m[2] : N);
+    if(a < 1 || b > N || a > b) throw new Error('Khoảng “' + t + '” nằm ngoài 1–' + N);
+    for(let i = a; i <= b; i++) set.add(i - 1);
+  }
+  return [...set].sort((x, y) => x - y);
+}
+function openPrint(){
+  if(!S.pages.length){ toast('Bàn làm việc đang trống, chưa có gì để in'); return; }
+  if($('#view-convert') && !$('#view-convert').hidden) return;
+  commitText();
+  const sel = selected(), inV = !$('#viewer').hidden, N = S.pages.length, o = [];
+  if(inV) o.push(['view', 'Trang đang xem']);
+  if(sel.length) o.push(['sel', 'Trang đã chọn (' + sel.length + ')']);
+  o.push(['all', 'Tất cả trang (' + N + ')'], ['range', 'Theo khoảng trang']);
+  $('#pr-scope').innerHTML = o.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('');
+  $('#pr-scope').value = inV ? 'view' : sel.length ? 'sel' : 'all';
+  $('#pr-range-f').hidden = $('#pr-scope').value !== 'range';
+  const m = $('#print-modal'); m.hidden = false; setTimeout(() => $('#pr-go').focus(), 30);
+}
+function closePrint(){ $('#print-modal').hidden = true; }
+$('#pr-scope').onchange = () => { $('#pr-range-f').hidden = $('#pr-scope').value !== 'range'; if(!$('#pr-range-f').hidden) $('#pr-range').focus(); };
+$('#pr-cancel').onclick = closePrint;
+$('#print-modal').addEventListener('click', e => { if(e.target === $('#print-modal')) closePrint(); });
+$('#print-modal').addEventListener('keydown', e => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closePrint(); } else if(e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); $('#pr-go').click(); } });
+$('#pr-go').onclick = async () => {
+  const sc = $('#pr-scope').value, N = S.pages.length; let list = [];
+  try{
+    if(sc === 'view') list = [curPage()];
+    else if(sc === 'sel') list = selected();
+    else if(sc === 'range'){ list = parsePageRange($('#pr-range').value, N).map(i => S.pages[i]); if(!list.length) throw new Error('Nhập khoảng trang, ví dụ 1-3, 5, 8-'); }
+    else list = S.pages.slice();
+  }catch(err){ toast(err.message || String(err)); return; }
+  list = list.filter(Boolean); if(!list.length){ toast('Không có trang nào để in'); return; }
+  closePrint();
+  await printPages(list, +$('#pr-dpi').value || 200, $('#pr-ann').checked);
+};
+async function printPages(list, dpi, withAnn){
+  let job = null;
+  await guard('Đang chuẩn bị in…', async () => {
+    const urls = [], pages = [];
+    try{
+      for(let i = 0; i < list.length; i++){
+        prog(i / list.length, 'Đang dựng trang ' + (i + 1) + '/' + list.length);
+        if(!$('#viewer').hidden) toast('Đang dựng trang ' + (i + 1) + '/' + list.length + ' để in…');
+        const r = await renderEntry(list[i], dpi, $('#img-fit').value, { ann:withAnn });
+        const blob = await canvasBlob(r.canvas, 'image/jpeg', 0.92); freeCanvas(r.canvas);
+        urls.push(URL.createObjectURL(blob)); pages.push({ u:urls[i], w:r.w*25.4/72, h:r.h*25.4/72 });
+      }
+      prog(1, 'Đang mở hộp thoại in…');
+      let css = '@page{margin:0}html,body{margin:0;padding:0;background:#fff}.p{display:block;overflow:hidden;break-after:page;page-break-after:always}.p:last-child{break-after:auto;page-break-after:auto}.p img{display:block;width:100%;height:100%}';
+      let body = '';
+      pages.forEach((p, i) => {
+        css += '@page s' + i + '{size:' + p.w.toFixed(2) + 'mm ' + p.h.toFixed(2) + 'mm;margin:0}.q' + i + '{page:s' + i + ';width:' + p.w.toFixed(2) + 'mm;height:' + (p.h - 0.4).toFixed(2) + 'mm}';
+        body += '<div class="p q' + i + '"><img src="' + p.u + '" alt=""></div>';
+      });
+      const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.setAttribute('tabindex', '-1');
+      f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+      document.body.appendChild(f);
+      const d = f.contentDocument; d.open();
+      d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + (outBase() || 'MrT PDFlover') + '</title><style>' + css + '</style></head><body>' + body + '</body></html>'); d.close();
+      await Promise.all([...d.images].map(im => im.decode ? im.decode().catch(() => {}) : new Promise(res => { im.onload = im.onerror = res; })));
+      job = { f, urls };
+    }catch(err){ urls.forEach(u => URL.revokeObjectURL(u)); throw err; }
+  });
+  if(!job) return;
+  let cleaned = false;
+  const cleanup = () => { if(cleaned) return; cleaned = true; try{ job.f.remove(); }catch(x){} job.urls.forEach(u => URL.revokeObjectURL(u)); };
+  try{
+    const w = job.f.contentWindow; w.addEventListener('afterprint', () => setTimeout(cleanup, 500));
+    w.focus(); w.print();
+  }catch(err){ toast('Không mở được hộp thoại in: ' + (err.message || err)); cleanup(); return; }
+  setTimeout(cleanup, 15 * 60 * 1000);
+}
+['#btn-print', '#v-print'].forEach(id => { const b = $(id); if(b) b.onclick = openPrint; });
+document.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey, kl = (e.key || '').toLowerCase();
+  if(!mod || e.altKey) return;
+  if(kl === 'p'){
+    if($('#view-convert') && !$('#view-convert').hidden) return;
+    e.preventDefault(); e.stopPropagation(); if(!anyModal() && !MENU) openPrint();
+  } else if(kl === 'f' && !$('#viewer').hidden && !anyModal() && !MENU){ e.preventDefault(); e.stopPropagation(); openFind(); }
+}, true);
+
+/* ---------- autosave draft (opt-in; stored only in this browser's IndexedDB) ---------- */
+const AUTO = { on:false, lastRev:-1, busy:false, at:0, err:false };
+try{ AUTO.on = localStorage.getItem('pdfl-auto') === '1'; }catch(e){}
+function idbRun(mode, fn){
+  return new Promise((res, rej) => {
+    let rq; try{ rq = indexedDB.open('pdfl-draft', 1); }catch(e){ rej(e); return; }
+    rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+    rq.onerror = () => rej(rq.error);
+    rq.onsuccess = () => {
+      const db = rq.result; let out;
+      try{ const tx = db.transaction('kv', mode); out = fn(tx.objectStore('kv')); tx.oncomplete = () => { db.close(); res(out && 'result' in out ? out.result : undefined); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; }
+      catch(e){ db.close(); rej(e); }
+    };
+  });
+}
+const draftPut = v => idbRun('readwrite', st => st.put(v, 'draft'));
+const draftGet = () => idbRun('readonly', st => st.get('draft'));
+const draftClear = () => idbRun('readwrite', st => st.delete('draft')).catch(() => {});
+function autoChip(){
+  const b = $('#btn-auto'); if(!b) return;
+  b.setAttribute('aria-pressed', AUTO.on);
+  const t = AUTO.at ? new Date(AUTO.at).toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit' }) : '';
+  b.title = AUTO.on
+    ? 'Tự lưu bản nháp: BẬT' + (t ? ' · lần cuối ' + t : '') + (AUTO.err ? ' · lỗi, chưa lưu được' : '') + '. Bản nháp nằm trong bộ nhớ trình duyệt của máy này, tự xóa khi bạn lưu phiên. Bấm để tắt.'
+    : 'Tự lưu bản nháp: TẮT. Bật để khôi phục công việc nếu trình duyệt bị đóng đột ngột (bản nháp lưu trong trình duyệt của máy này).';
+}
+async function autoSaveNow(){
+  if(!AUTO.on || AUTO.busy || S.busy || !S.dirty || !S.pages.length || AUTO.lastRev === S.rev) return;
+  if(!S.pages.some(p => { const s = S.sources.get(p.src); return s && !s.sample; })) return;
+  AUTO.busy = true; const rev = S.rev;
+  try{
+    const blob = await buildSessionBlob(null, 1);
+    await draftPut({ blob, name:sessionName(), at:Date.now(), pages:S.pages.length });
+    AUTO.lastRev = rev; AUTO.at = Date.now(); AUTO.err = false;
+  }catch(e){ console.warn('autosave', e); AUTO.err = true; }
+  AUTO.busy = false; autoChip();
+}
+$('#btn-auto').onclick = () => {
+  AUTO.on = !AUTO.on; AUTO.lastRev = -1; AUTO.err = false;
+  try{ localStorage.setItem('pdfl-auto', AUTO.on ? '1' : '0'); }catch(e){}
+  if(!AUTO.on){ AUTO.at = 0; draftClear(); toast('Đã tắt tự lưu và xóa bản nháp'); }
+  else { toast('Đã bật tự lưu bản nháp (lưu trong trình duyệt của máy này, tự xóa khi bạn lưu phiên)'); autoSaveNow(); }
+  autoChip();
+};
+autoChip();
+setInterval(autoSaveNow, 45000);
+document.addEventListener('visibilitychange', () => { if(document.hidden) autoSaveNow(); });
+async function checkDraft(){
+  let d = null; try{ d = await draftGet(); }catch(e){ return; }
+  if(!d || !d.blob) return;
+  if(S.pages.some(p => { const s = S.sources.get(p.src); return s && !s.sample; })) return;
+  const when = new Date(d.at).toLocaleString('vi-VN'), mb = (d.blob.size / 1048576).toFixed(1);
+  const v = await askBox('Khôi phục bản tự lưu?', 'Lần làm việc trước chưa được lưu. Có bản tự lưu lúc ' + when + ' (' + d.pages + ' trang, ' + mb + ' MB). Mở lại bản này?',
+    [['open', 'Khôi phục', 'primary'], ['del', 'Xóa bản tự lưu'], ['', 'Để sau', 'ghost']]);
+  if(v === 'open'){ await openSession(new File([d.blob], d.name || 'ban-tu-luu.plt')); S.dirty = true; refreshDirty(); }
+  else if(v === 'del') await draftClear();
+}
+setTimeout(checkDraft, 900);
 
 /* =====================================================================
    LAYERS PANEL (right side of the viewer) — top of the list = front-most

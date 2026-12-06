@@ -14,7 +14,7 @@
 - **Font giao diện** (Bricolage Grotesque, IBM Plex Sans/Mono, có dấu tiếng Việt) nhúng sẵn trong `lib/ui-fonts.css` dưới dạng data URI. Không còn Google Fonts.
 - **HTML→PDF:** `offlineHtml()` gỡ script, iframe, link, ảnh/CSS/@import trỏ ra Internet và thuộc tính `on*`. Ứng dụng báo số tài nguyên đã bỏ qua.
 - **Tesseract:** địa chỉ CDN mặc định trong `tesseract.min.js` và `tess-worker.js` đã thay bằng `offline-disabled:`.
-- **Dữ liệu cục bộ:** localStorage chỉ giữ 3 khóa giao diện (`pdfl-side`, `pdfl-layers`, `pdfl-lang`).
+- **Dữ liệu cục bộ:** localStorage chỉ giữ 4 khóa giao diện (`pdfl-side`, `pdfl-layers`, `pdfl-lang`, `pdfl-auto`); bản nháp tự lưu (nếu bật) nằm trong IndexedDB.
 - **Kiểm thử bằng Puppeteer** (ghi lại mọi request qua `file://`): toàn bộ chức năng đều chạy, 0 request ra mạng.
   - Riêng HTML có ảnh/CSS từ Internet: các tài nguyên đó bị lọc bỏ trước khi dựng trang.
 
@@ -84,6 +84,22 @@
   - PDF reportlab (TrueType đơn) và Helvetica chuẩn: chữ cũ biến mất khỏi pdftotext, ảnh cũ bị xóa, ảnh mới nhúng dạng JPEG.
   - PDF có phông DejaVu Type0 Identity-H (do app xuất): gộp 3 dòng, chữ cũ bị xóa hẳn.
 - **Giới hạn:** không sửa được chữ nằm trong Form XObject (chỉ che), chữ xoay, và bản scan.
+
+## Tìm chữ, chọn chữ, in, tự lưu (v2.2)
+- **Nguồn chữ:** `pageTextItems(e)` gọi `pageItems(e, false)` (chữ pdf.js, hoặc từ OCR đã có), lọc mục rỗng, cache theo `src:index:rot` (+`:o` khi đã có OCR). Tọa độ là pt hiển thị (đã gồm xoay trang), gốc trên-trái.
+  `groupLines()` gom theo đường chân chữ; `lineText()` ghép chuỗi dòng kèm bảng ánh xạ ký tự → mục chữ.
+- **Tìm:** `matchPage()` chuẩn hóa từng dòng bằng `foldText()` (bỏ dấu qua NFD, đ→d, hạ chữ thường; giữ bảng ánh xạ về chỉ số gốc).
+  Khung tô lấy theo độ rộng ký tự đo bằng canvas `measureText` (`measureSub`), co theo độ rộng thật của mục chữ.
+  Kết quả `FIND.res = [{uid, rects}]`, quét lần lượt mọi trang, hủy bằng `FIND.tok`. Lớp `#v-svg-find` (viewBox = V.W×V.H, không xoay, multiply) vẽ trong `findDraw()`, gọi từ cuối `drawAnn()`.
+  Không tìm xuyên dòng. Trang không có chữ được đếm vào `FIND.noText`.
+- **Chọn chữ:** công cụ `seltext` (phím X, lớp CSS `t-seltext`). `#v-text` là lớp `span` trong suốt đặt đúng vị trí, `transform:scale(V.scale)`, mỗi span co giãn ngang `scaleX` cho khớp độ rộng chữ gốc. Dựng lại khi đổi trang/xoay/có OCR (`VT.key`).
+  Sự kiện `copy` tự ghép văn bản theo `Range` (`intersectsNode`), xuống dòng theo `_ln`, thêm dấu cách khi khoảng hở lớn. `pointerdown` trên lớp này `stopPropagation` (không chạy trình xử lý vẽ của stage) và tắt `V.sideFocus`.
+- **In:** `printPages()` dựng từng trang bằng `renderEntry` (tùy chọn `ann`), JPEG 0,92 → blob URL → `iframe` ẩn (`about:blank`, `document.write`), mỗi trang một `@page sN{size:W mm H mm}` + `page:sN` để giữ đúng khổ.
+  Chờ `img.decode()` rồi mới `print()`; dọn iframe và blob khi `afterprint` (hoặc sau 15 phút). Hợp CSP: `frame-src about:`, `img-src blob:`. Ctrl+P bắt ở pha capture (chặn in giao diện của trình duyệt).
+- **Tự lưu:** `buildSessionBlob(onp, level)` tách ra từ `saveSession` (dùng chung cho lưu .plt và tự lưu, không `commitText`). `S.rev` tăng mỗi `snapshot()`; `autoSaveNow()` chỉ chạy khi `AUTO.on`, `S.dirty`, `S.rev` đổi, không bận (chu kỳ 45 s + khi tab bị ẩn).
+  Bản nháp: IndexedDB `pdfl-draft` / store `kv` / khóa `draft` = `{blob, name, at, pages}` (chỉ một bản). Xóa khi: lưu phiên thành công, Phiên mới, tắt Tự lưu, chọn "Xóa bản tự lưu".
+  Khi khởi động `checkDraft()` (sau 0,9 s, chỉ khi chưa có tệp thật) hỏi khôi phục qua `askBox`, mở bằng `openSession` rồi đặt `S.dirty = true`. localStorage thêm khóa thứ 4 `pdfl-auto` (mặc định TẮT).
+- **Test (Chrome headless, bản debug có `window.__X`):** tìm "nguyen" thấy 3 kết quả ở 2 trang (có dấu và không dấu), bật/tắt Ă/Aa/ab|; sao chép ra đúng 3 dòng; in 3 trang A4 150 dpi ra 3 ảnh 1240×1755 trong iframe; khoảng trang sai báo lỗi; tự lưu → tải lại → hỏi khôi phục → đủ 3 trang, xoay giữ nguyên, đánh dấu chưa lưu; Phiên mới / Lưu phiên / tắt Tự lưu đều xóa bản nháp; 0 request ra mạng, 0 lỗi console.
 
 ## Kích thước, bong bóng, bắt điểm (v1.7)
 - **Thiết lập bản vẽ `p.dwg`** (theo từng trang):
