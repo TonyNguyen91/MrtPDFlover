@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## v2.2 — 2026-12-06
+
+Tìm chữ trong trình xem (Ctrl+F): đánh dấu mọi kết quả, nhảy qua các trang, bỏ qua dấu tiếng Việt, phân biệt hoa/thường, chỉ tìm cả từ. Công cụ "Chọn chữ" (X): chọn và sao chép chữ của PDF (Ctrl+C). In trực tiếp (Ctrl+P): trang đang xem / đã chọn / tất cả / theo khoảng, kèm chú thích. Tự lưu bản nháp (tùy chọn, mặc định tắt) và khôi phục sau sự cố.
+
 ## v2.1 — 2026-11-10
 
 Lưu phiên: lần sau Ctrl+S ghi đè thẳng lên tệp .plt đã lưu/đã mở, không hỏi lại (Ctrl+Shift+S = lưu thành). Danh sách trang trong trình xem: Ctrl/Shift + bấm chọn nhiều trang, Delete xóa, menu chuột phải (sao chép, dán, nhân bản, xoay, chèn trang trắng, xóa); trang sao chép dán được sang phiên khác. Nút Hoàn tác / Làm lại có tên thao tác và bảng Lịch sử thao tác để quay lại nhiều bước.

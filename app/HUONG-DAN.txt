@@ -14,8 +14,10 @@ AN TOÀN DỮ LIỆU
 - index.html có chính sách bảo mật (Content-Security-Policy) chặn mọi kết nối mạng ở mức trình duyệt:
   trang chỉ được nạp tệp trong thư mục lib và dữ liệu tạo ra ngay trong bộ nhớ.
 - Khi chuyển HTML sang PDF, mọi ảnh/CSS/script trỏ ra Internet trong tệp HTML đều bị bỏ qua.
-- Tệp chỉ được lưu khi bạn bấm nút lưu. Trình duyệt chỉ nhớ 3 tùy chọn hiển thị (ẩn/hiện danh sách
-  trang, danh sách đối tượng và ngôn ngữ giao diện), không lưu nội dung tài liệu.
+- Tệp chỉ được lưu khi bạn bấm nút lưu. Trình duyệt chỉ nhớ các tùy chọn hiển thị (ẩn/hiện danh sách
+  trang, danh sách đối tượng, ngôn ngữ giao diện, bật/tắt tự lưu), không lưu nội dung tài liệu.
+  Chỉ khi bạn tự bật "Tự lưu" (mặc định TẮT) thì một bản nháp của phiên làm việc mới được giữ trong trình duyệt
+  của máy này (xem mục TỰ LƯU BẢN NHÁP).
 - Tự kiểm tra: mở index.html, nhấn F12 > tab Network rồi dùng thử các chức năng; danh sách chỉ có
   tệp cục bộ (file://), data: và blob:.
 
@@ -41,6 +43,30 @@ DANH SÁCH TRANG & LỊCH SỬ THAO TÁC
   (sau khi bấm Phiên mới hoặc Mở phiên) trong cùng cửa sổ trình duyệt.
 - Nút ↶ / ↷ (Hoàn tác / Làm lại) trên thanh công cụ bàn làm việc và trình xem; rê chuột để xem tên
   thao tác. Nút đồng hồ mở "Lịch sử thao tác": bấm một dòng để quay về đúng thời điểm đó.
+
+TÌM CHỮ, CHỌN CHỮ (trong trình xem toàn trang)
+- Ctrl+F hoặc nút kính lúp: mở ô tìm. Gõ chữ cần tìm: mọi kết quả trên mọi trang được tô vàng, kết quả hiện tại tô cam.
+  Enter = kết quả kế tiếp, Shift+Enter = kết quả trước (F3 / Shift+F3 cũng được); Esc đóng ô tìm.
+  Ba nút nhỏ: Aa = phân biệt hoa/thường; Ă = bỏ qua dấu tiếng Việt (bật sẵn: gõ "nguyen" vẫn thấy "Nguyễn");
+  ab| = chỉ tìm cả từ. Trang không có lớp chữ (bản scan) không tìm được: chạy OCR trước, ô tìm sẽ báo số trang này.
+- Công cụ "Chọn chữ" (phím X): kéo chuột qua chữ của PDF để bôi đen (bấm đúp chọn từ, bấm ba chọn cả dòng),
+  Ctrl+A chọn hết chữ của trang, Ctrl+C sao chép. Chữ được sắp theo thứ tự đọc, ngắt dòng đúng chỗ.
+  Công cụ này chỉ đọc chữ có sẵn trong PDF (hoặc kết quả OCR đã có), không sửa gì.
+
+IN
+- Nút "In" (Ctrl+P) ở bàn làm việc và trong trình xem. Chọn: trang đang xem / trang đã chọn / tất cả / theo khoảng (vd 1-3, 5, 8-),
+  độ nét 150/200/300 dpi, có in kèm chú thích và kích thước đã vẽ hay không (ẩn đối tượng "ẩn" thì không in).
+- App dựng từng trang thành ảnh rồi mở hộp thoại in của Chrome/Edge. Ở hộp thoại đó chọn máy in; nên bỏ chọn
+  "Đầu trang và chân trang". Khổ giấy lấy theo từng trang. Trang rất nhiều hoặc 300 dpi sẽ dựng lâu hơn.
+- Muốn in nét vector sắc tuyệt đối: dùng "Tạo & lưu PDF" rồi in tệp đó bằng trình xem PDF của bạn.
+
+TỰ LƯU BẢN NHÁP
+- Nút "Tự lưu" ở góc trên (mặc định TẮT; bấm để bật, nhớ lựa chọn). Khi bật, cứ khoảng 45 giây (hoặc khi bạn chuyển sang cửa sổ khác)
+  nếu có thay đổi chưa lưu, app ghi một bản nháp của phiên làm việc vào bộ nhớ trình duyệt (IndexedDB) của máy này.
+- Lần sau mở app, nếu còn bản nháp, app hỏi "Khôi phục bản tự lưu?": Khôi phục / Xóa bản tự lưu / Để sau.
+  Phiên khôi phục được đánh dấu chưa lưu; hãy bấm Lưu phiên (Ctrl+S) để giữ lại thành tệp .plt.
+- Bản nháp tự xóa khi bạn Lưu phiên, bấm Phiên mới hoặc tắt "Tự lưu". Bản nháp không rời khỏi máy và không gửi đi đâu.
+  Trên máy dùng chung, hãy để tắt hoặc xóa bản nháp sau khi làm xong.
 
 HAI CHẾ ĐỘ
 - Bàn làm việc: gộp, sắp xếp, xoay, xóa, tách trang; đánh số trang; watermark; nén;
